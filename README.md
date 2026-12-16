@@ -9,6 +9,8 @@ Static one-page site for **Sudeshans Roar: Breed of 2060 B.S.**, hosted on Cloud
 
 ## Deploy
 
+Live at https://sudeshans-roar-official.pages.dev (Cloudflare Pages project `sudeshans-roar-official`).
+
 ```
-npx wrangler pages deploy . --project-name sudeshans-roar-site --branch main
+node deploy.mjs
 ```

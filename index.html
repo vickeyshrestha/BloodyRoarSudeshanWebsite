@@ -4,17 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sudeshans Roar: Breed of 2060 B.S. | Official Website</title>
-  <meta name="description" content="Sudeshans Roar is a 3D arcade fighting game: fourteen friends from the Class of 2060 B.S., each hiding a beast inside. Free for Windows, macOS and the browser." />
+  <meta name="description" content="Sudeshans Roar is a 3D arcade fighting game: fourteen friends from the Class of 2060 B.S., each hiding a beast inside. Free for Windows and macOS." />
   <meta name="theme-color" content="#0b0a0d" />
   <meta property="og:title" content="Sudeshans Roar: Breed of 2060 B.S." />
-  <meta property="og:description" content="Fourteen friends. Fourteen beasts. One roar. A free 3D arcade fighting game for Windows, macOS and the browser." />
+  <meta property="og:description" content="Fourteen friends. Fourteen beasts. One roar. A free 3D arcade fighting game for Windows and macOS." />
   <meta property="og:image" content="/img/og.jpg" />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
   <link rel="preload" as="image" href="/img/concept/keyart.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="/styles.css?v=4" />
+  <link rel="stylesheet" href="/styles.css?v=5" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -56,7 +56,7 @@
           <a class="btn btn-blood" href="#download">Download free</a>
           <a class="btn btn-ghost" href="#videos">&#9654; Watch the trailer</a>
         </div>
-        <p class="platforms">Windows &middot; macOS &middot; Browser &middot; <span class="soon-tag">Android soon</span></p>
+        <p class="platforms">Windows &middot; macOS &middot; <span class="soon-tag">Android soon</span></p>
       </div>
       <a class="scroll-hint" href="#about" aria-label="Scroll down"><span></span></a>
     </section>
@@ -217,7 +217,7 @@
             <h3>Android</h3>
             <p class="dl-sub">Phones and tablets</p>
             <span class="btn btn-disabled btn-block" aria-disabled="true">Coming soon</span>
-            <p class="dl-note">Until then, it plays in your phone's browser. Tap <em>Play in browser</em> below.</p>
+            <p class="dl-note">The Android version is on its way. Check back soon.</p>
           </article>
         </div>
         <div class="install reveal" id="win-install">
@@ -235,10 +235,13 @@
         </div>
         <div class="browser-play reveal">
           <div>
-            <h3>No download? Play in your browser.</h3>
-            <p>The full game runs on desktop and mobile browsers: Chrome, Edge, Safari and Firefox.</p>
+            <h3>Browser edition: invite only</h3>
+            <p>The browser version is in private beta. If you've been given an invite code, enter it here.</p>
           </div>
-          <a class="btn btn-gold" href="https://sudeshans-roar.pages.dev" target="_blank" rel="noopener">Play in browser &#8599;</a>
+          <form class="invite" id="inviteForm" autocomplete="off">
+            <input id="inviteCode" name="invite" placeholder="Invite code" aria-label="Invite code" required maxlength="64" />
+            <button class="btn btn-gold" type="submit">Play</button>
+          </form>
         </div>
       </div>
     </section>
@@ -266,7 +269,6 @@
       <div class="brand foot-brand"><img src="/img/favicon.png" alt="" width="28" height="28" loading="lazy" /><span>SUDESHANS <b>ROAR</b></span></div>
       <nav class="foot-links" aria-label="Footer">
         <a href="#download">Download</a>
-        <a href="https://sudeshans-roar.pages.dev" target="_blank" rel="noopener">Play in browser</a>
         <a href="https://github.com/vickeyshrestha/BloodyRoarSudeshans/releases" target="_blank" rel="noopener">All releases</a>
         <a href="https://www.youtube.com/watch?v=NqydG6sEJ-U" target="_blank" rel="noopener">YouTube</a>
       </nav>
@@ -280,6 +282,6 @@
     <p id="lbCap"></p>
   </dialog>
 
-  <script src="/main.js?v=2" defer></script>
+  <script src="/main.js?v=3" defer></script>
 </body>
 </html>

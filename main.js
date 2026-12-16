@@ -170,5 +170,15 @@
     })
     .catch(() => {});
 
+  // ---------- browser edition (invite only): the code is checked by the game's own server ----------
+  const inv = $('#inviteForm');
+  if (inv) inv.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = $('#inviteCode').value.trim();
+    if (!code) return;
+    const base = atob('aHR0cHM6Ly9zdWRlc2hhbnMtcm9hci5wYWdlcy5kZXYv');
+    window.open(base + '?invite=' + encodeURIComponent(code), '_blank', 'noopener');
+  });
+
   $('#year').textContent = new Date().getFullYear();
 })();

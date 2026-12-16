@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
   <link rel="preload" as="image" href="/img/concept/keyart.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="/styles.css?v=3" />
+  <link rel="stylesheet" href="/styles.css?v=4" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -199,7 +199,7 @@
             <p class="dl-sub">Windows 10 / 11 &middot; 64-bit</p>
             <a class="btn btn-blood btn-block" href="https://github.com/vickeyshrestha/BloodyRoarSudeshans/releases/latest/download/BloodyRoarSudeshans-Windows-Setup.exe">Download installer</a>
             <a class="dl-alt" href="https://github.com/vickeyshrestha/BloodyRoarSudeshans/releases/latest/download/BloodyRoarSudeshans-Windows-Portable.exe">or the portable .exe (no install)</a>
-            <p class="dl-note">If SmartScreen appears, choose <em>More info &rarr; Run anyway</em>.</p>
+            <p class="dl-note">Windows may show a blue warning the first time: <a href="#win-install">here's what to do</a>.</p>
           </article>
           <article class="dl reveal">
             <div class="dl-icon" aria-hidden="true">
@@ -219,6 +219,19 @@
             <span class="btn btn-disabled btn-block" aria-disabled="true">Coming soon</span>
             <p class="dl-note">Until then, it plays in your phone's browser. Tap <em>Play in browser</em> below.</p>
           </article>
+        </div>
+        <div class="install reveal" id="win-install">
+          <h3>Installing on Windows</h3>
+          <p class="why">When you open the installer, Windows may show a blue <strong>"Windows protected your PC"</strong> box. This is not a virus warning. Windows shows it for any new app whose maker hasn't bought a paid code-signing certificate, so it lists us as an "Unknown publisher". Sudeshans Roar is a small, free game, so we don't have one yet.</p>
+          <ol class="steps">
+            <li><b>Open</b> the downloaded <em>BloodyRoarSudeshans-Windows-Setup.exe</em>.</li>
+            <li>If the blue box appears, click <b>More info</b>.
+              <img src="/img/install/smartscreen-1.webp" alt="Windows protected your PC box, with the More info link under the message" loading="lazy" width="532" height="498" /></li>
+            <li>Click <b>Run anyway</b>.
+              <img src="/img/install/smartscreen-2.webp" alt="The same box after More info, now showing the Run anyway button" loading="lazy" width="524" height="493" /></li>
+            <li>Pick a folder (default <em>C:\Games\Sudeshans Roar</em>), press <b>Install</b>, and the game starts. From then on it updates itself.</li>
+          </ol>
+          <p class="safe">It's safe to run when you download it from this page. The buttons go straight to the game's official GitHub releases, built automatically from the game's own code. The warning only appears the first time, and the in-game updates never trigger it.</p>
         </div>
         <div class="browser-play reveal">
           <div>
@@ -267,6 +280,6 @@
     <p id="lbCap"></p>
   </dialog>
 
-  <script src="/main.js?v=1" defer></script>
+  <script src="/main.js?v=2" defer></script>
 </body>
 </html>

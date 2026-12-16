@@ -29,7 +29,8 @@
     ['sunil', 'Sunil', 'The Shadow Feline / Street Brawler', 'The bowler hat and worn purple trench coat survive the change: claws, pointed ears and a long tail grow out from under them.'],
     ['sumit', 'Sumit', 'Street Rat / Hyper-Agile Hustler', 'Orange track jacket, purple trousers and high-tops, plus whiskers, incisors and a balancing tail sketched in strike schematics.'],
     ['suwas-ibu', 'Suwas & Ibu', 'Muay Thai Macaque and Hippo Grappler', 'A macaque in Muay Thai shorts throwing elbows and knees, and the first pass of Ibu\'s hippo: hip mass and heavyweight grapples.'],
-    ['sarin-ibu-dinesh', 'Sarin, Ibu & Dinesh', 'Dive-bar brawler, hockey hippo, mole', 'Sarin at the bar, Ibu in hockey gear beside his hippo, and Dinesh\'s underground mole with excavator claws.']
+    ['sarin-ibu-dinesh', 'Sarin, Ibu & Dinesh', 'Dive-bar brawler, hockey hippo, mole', 'Sarin at the bar, Ibu in hockey gear beside his hippo, and Dinesh\'s underground mole with excavator claws.'],
+    ['anita', 'Anita', 'The Australian Kangaroo / Kickboxing Striker', 'Expedition gear and taped fists in human form; as the kangaroo she keeps the harness, gains powerful legs and fights balanced on her tail.']
   ];
   const STAGES = [
     ['jackpot', 'Neon Jackpot Strip', 'Las Vegas • Midnight'],

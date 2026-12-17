@@ -176,7 +176,9 @@ a { color: var(--gold); }
 .creator { margin: clamp(40px, 6vw, 70px) auto 0; max-width: 860px; display: flex; align-items: center; gap: clamp(20px, 4vw, 40px); padding: clamp(20px, 3vw, 32px); border: 1px solid var(--line); border-radius: var(--r); background: linear-gradient(135deg, rgba(242,179,61,.07), rgba(0,0,0,.25)); }
 .creator-photo { flex: none; width: clamp(110px, 16vw, 160px); height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); box-shadow: 0 12px 30px rgba(0,0,0,.55); }
 .creator-note .kicker { margin-bottom: 10px; }
-.creator blockquote { margin: 0 0 14px; font: italic clamp(17px, 2vw, 21px)/1.55 var(--serif); color: #efe6d2; }
+.creator blockquote { margin: 0 0 14px; font: italic clamp(16px, 1.7vw, 19px)/1.6 var(--serif); color: #efe6d2; }
+.creator blockquote p { margin: 0 0 10px; }
+.creator blockquote p:last-child { margin-bottom: 0; }
 .creator figcaption b { display: block; color: var(--gold); font: 20px/1.1 var(--display); letter-spacing: 1px; }
 .creator figcaption span { color: #b9ae98; font-size: 14px; }
 @media (max-width: 560px) { .creator { flex-direction: column; text-align: center; } }

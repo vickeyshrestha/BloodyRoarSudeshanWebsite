@@ -338,3 +338,22 @@ a { color: var(--gold); }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ---------- SYSTEM REQUIREMENTS ---------- */
+.req-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.req {
+  padding: 28px 24px 22px; border-radius: 18px;
+  background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.015)); border: 1px solid rgba(255,255,255,.1);
+  box-shadow: 0 24px 60px rgba(0,0,0,.4);
+}
+.req h3 { margin: 0; font: 30px/1 var(--display); font-weight: normal; letter-spacing: 2px; text-transform: uppercase; text-align: center; }
+.req-sub { color: var(--mute); margin: 8px 0 18px; font-size: 14px; text-align: center; }
+.req table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.4; }
+.req thead th { color: var(--gold); font-size: 11.5px; letter-spacing: 2px; text-transform: uppercase; font-weight: 700; text-align: left; padding: 0 8px 8px; }
+.req tbody th { color: var(--mute); font-weight: 600; text-align: left; vertical-align: top; padding: 9px 8px 9px 0; width: 26%; }
+.req td { color: #e8dfcf; vertical-align: top; padding: 9px 8px; }
+.req tbody tr { border-top: 1px solid rgba(255,255,255,.08); }
+.req-notes { list-style: none; margin: 26px 0 0; padding: 22px 26px; border-radius: 18px; border: 1px dashed rgba(242,179,61,.4); background: rgba(242,179,61,.05); display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; color: #d8cfbd; font-size: 14.5px; }
+.req-notes b { color: var(--gold); }
+.req-notes em { font-style: normal; color: #fff; }
+@media (max-width: 1000px) { .req-grid { grid-template-columns: 1fr; max-width: 560px; margin: 0 auto; } .req-notes { grid-template-columns: 1fr; max-width: 560px; margin-left: auto; margin-right: auto; } }

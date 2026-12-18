@@ -409,3 +409,23 @@ a { color: var(--gold); }
 .dlw-body .fix li { min-width: 0; }
 .copy .admin-link { margin-left: 10px; color: #6f685e; text-decoration: none; opacity: .7; }
 .copy .admin-link:hover { color: var(--gold); opacity: 1; text-decoration: underline; }
+
+/* ---------- TITLE UPDATES ---------- */
+.tu { border-radius: 20px; padding: clamp(18px, 3vw, 32px); background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.015)); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+.tu-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+.tu-badge { font: 22px/1 var(--display); letter-spacing: 2px; text-transform: uppercase; padding: 9px 16px; border-radius: 10px; background: linear-gradient(135deg, #e8432f, var(--blood) 50%, var(--blood2)); color: #fff; }
+.tu-date { color: var(--gold); letter-spacing: 3px; text-transform: uppercase; font-size: 13px; font-weight: 700; }
+.tu-body { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(18px, 3vw, 34px); align-items: start; }
+.tu-video .yt { border-radius: 14px; overflow: hidden; }
+.tu-video .yt-link { display: inline-block; margin-top: 10px; }
+.tu-items { display: grid; gap: 16px; }
+.tu-item { display: grid; grid-template-columns: 92px 1fr; gap: 16px; padding: 16px; border-radius: 14px; background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.07); }
+.tu-item img { width: 92px; height: 116px; object-fit: cover; object-position: top; border-radius: 10px; border: 1px solid var(--line); }
+.tu-tag { margin: 0 0 4px; color: var(--gold); font-size: 12px; letter-spacing: 3px; text-transform: uppercase; font-weight: 700; }
+.tu-item h3 { margin: 0 0 6px; font: 24px/1.1 var(--display); font-weight: normal; letter-spacing: 1px; text-transform: uppercase; }
+.tu-item h3 span { color: var(--mute); font-size: 18px; }
+.tu-item p { margin: 0 0 8px; color: #d8cfbd; font-size: 15px; }
+.tu-item ul { margin: 0; padding-left: 18px; color: #d8cfbd; font-size: 14.5px; display: grid; gap: 4px; }
+.tu-item ul b { color: #fff; }
+@media (max-width: 960px) { .tu-body { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .tu-item { grid-template-columns: 1fr; } .tu-item img { width: 100%; height: 180px; } }

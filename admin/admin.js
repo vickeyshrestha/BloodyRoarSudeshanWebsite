@@ -397,12 +397,18 @@
       .select('id, player_name, fighter_id, mode, score, wins, location, clear_time, created_at', { count: 'exact' })
       .order('score', { ascending: false }).order('created_at', { ascending: false }).range(from, from + sc.size - 1));
     if (error) { table.innerHTML = `<tbody><tr><td class="empty">${esc(error.message)}</td></tr></tbody>`; return; }
+    // Hall of Champions rows: mode 'champion:<difficulty>:<continues>'
+    const modeCell = (m) => {
+      const [k, diff, cont] = String(m || '').split(':');
+      if (k !== 'champion') return `<span class="pill ${esc(m)}">${esc(String(m || '').toUpperCase())}</span>`;
+      return `<span class="pill arcade">CHAMPION</span> ${esc((diff || '').toUpperCase())} &middot; ${Number(cont) ? esc(cont) + ' cont.' : 'no continue'}`;
+    };
     const ct = (v) => (v == null || v === '' ? '' : (isFinite(v) ? `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}` : esc(v)));
     table.innerHTML = `<thead><tr><th><input type="checkbox" class="all" aria-label="Select page"></th><th>#</th><th>Player</th><th>Fighter</th><th>Mode</th><th>Score</th><th>Wins</th><th>Clear time</th><th>Place</th><th>Date</th><th></th></tr></thead><tbody>` +
       (data.length ? data.map((r, i) => `<tr>
         <td><input type="checkbox" class="sel" data-ids="${esc(r.id)}" aria-label="Select row"></td>
         <td>${from + i + 1}</td><td><b>${esc(r.player_name)}</b></td><td>${esc(fighter(r.fighter_id))}</td>
-        <td><span class="pill ${esc(r.mode)}">${esc((r.mode || '').toUpperCase())}</span></td>
+        <td>${modeCell(r.mode)}</td>
         <td><b>${fmt(r.score)}</b></td><td>${fmt(r.wins)}</td><td>${ct(r.clear_time)}</td>
         <td class="wrap">${esc(placeOf(r.location))}</td><td>${esc(when(r.created_at))}</td>
         <td><button class="btn ghost mini danger del" data-ids="${esc(r.id)}" type="button">Delete</button></td></tr>`).join('')

@@ -3,7 +3,7 @@
 import { cpSync, rmSync, mkdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 const OUT = '.deploy';
-const FILES = ['index.html', 'styles.css', 'main.js', '_headers', 'robots.txt', 'img'];
+const FILES = ['index.html', 'styles.css', 'main.js', '_headers', 'robots.txt', 'img', 'admin'];
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT);
 for (const f of FILES) cpSync(f, `${OUT}/${f}`, { recursive: true });

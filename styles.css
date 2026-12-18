@@ -407,3 +407,5 @@ a { color: var(--gold); }
 .cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; font: 13.5px/1.4 ui-monospace, Menlo, Consolas, monospace; color: #9fe39f; }
 .cmd .cmd-copy { flex: none; font: 700 12px var(--sans); padding: 7px 12px; border-radius: 7px; border: 1px solid var(--gold); background: transparent; color: var(--gold); cursor: pointer; }
 .dlw-body .fix li { min-width: 0; }
+.copy .admin-link { margin-left: 10px; color: #6f685e; text-decoration: none; opacity: .7; }
+.copy .admin-link:hover { color: var(--gold); opacity: 1; text-decoration: underline; }

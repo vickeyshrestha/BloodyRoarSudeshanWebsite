@@ -224,7 +224,7 @@
     if (card) { const c = card.cloneNode(true); c.classList.remove('reveal'); req.appendChild(c); }
     const g = $('#dlwGuide'); g.innerHTML = P.guide(portable); g.style.setProperty('--cols', P.cols);
     const get = $('#dlwGet');
-    get.href = href;
+    get.href = '/dl/' + href.split('/').pop();   // logged by the website (IP + place), then sent on to GitHub
     get.textContent = 'Download for ' + P.title;
     const name = href.split('/').pop();
     const asset = latestRel && (latestRel.assets || []).find((x) => x.name === name);

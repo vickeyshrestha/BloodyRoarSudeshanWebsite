@@ -88,3 +88,7 @@ input:focus, select:focus { outline: 2px solid var(--gold); outline-offset: 0; }
 
 .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(30px); opacity: 0; transition: .25s; background: #1d1a21; border: 1px solid var(--line); color: var(--ink); padding: 11px 18px; border-radius: 10px; z-index: 50; pointer-events: none; }
 .toast.show { opacity: 1; transform: translateX(-50%); }
+.toggle { margin: -4px 0 14px; color: var(--mute); }
+.toggle input { width: 17px; height: 17px; accent-color: var(--gold); }
+.tbl tr.test td { opacity: .55; }
+.pill.download { color: #6ed36e; border-color: rgba(110,211,110,.35); }

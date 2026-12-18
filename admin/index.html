@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Admin report · Sudeshans Roar</title>
   <link rel="icon" type="image/png" href="/img/favicon.png" />
-  <link rel="stylesheet" href="/admin/admin.css?v=1" />
+  <link rel="stylesheet" href="/admin/admin.css?v=2" />
 </head>
 <body>
   <header class="top">
@@ -76,10 +76,31 @@
         <h2>Downloads &amp; updates</h2>
         <button class="btn ghost" data-refresh="downloads" type="button">Refresh</button>
       </div>
+      <label class="inline toggle"><input type="checkbox" id="dlShowTest"> Include my own test releases (v1.0.17 and older)</label>
       <div id="dlTiles" class="tiles"></div>
       <div class="card">
         <div class="tbl-wrap"><table id="dlTable" class="tbl num"></table></div>
         <p class="note">Counted by GitHub for every file download. <b>New</b> = the website's download buttons. <b>Updates</b> = the game updating itself (plus anyone who downloads a versioned file from the GitHub releases page). The release robot's own copy of each Windows / Mac file is already taken off. Android in-game updates start from 1.0.18. These are GitHub's counters, so they can't be deleted.</p>
+      </div>
+      <div class="card">
+        <h3>Who downloaded <span class="mute">from the website: IP address and place</span></h3>
+        <div id="dlLogSummary" class="summary" style="margin:0 0 12px"></div>
+        <div class="bulk">
+          <label class="inline">File
+            <select id="dlLogFile">
+              <option value="">All</option>
+              <option>Windows installer</option>
+              <option>Windows portable</option>
+              <option>macOS</option>
+              <option>Android</option>
+            </select>
+          </label>
+          <span id="dlLogSel" class="mute">0 selected</span>
+          <button id="dlLogDelSel" class="btn red" type="button" disabled>Delete selected</button>
+        </div>
+        <div class="tbl-wrap"><table id="dlLog" class="tbl"></table></div>
+        <div class="pager" id="dlLogPager"></div>
+        <p class="note">Logged by the website when someone presses the final Download button in the download guide (place comes from Cloudflare). Your own IP is never logged. In-game updates aren't in this list: they show in the counts above.</p>
       </div>
     </section>
 
@@ -109,6 +130,7 @@
             <option value="visit">Game opened</option>
             <option value="arcade">Arcade run</option>
             <option value="online">Online match</option>
+            <option value="download">Website download</option>
           </select>
         </label>
         <label class="grow">Search <input id="trSearch" placeholder="Player name, city or IP" /></label>
@@ -157,6 +179,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/admin/admin.js?v=1" defer></script>
+  <script src="/admin/admin.js?v=2" defer></script>
 </body>
 </html>

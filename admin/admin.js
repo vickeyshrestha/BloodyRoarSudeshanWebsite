@@ -9,7 +9,10 @@
   const FIGHTERS = { munna: 'Munna Thapa', nirbhaya: 'Nirbhaya Risal', dinesh: 'Dinesh Sapkota', sumit: 'Sumit J Thapa', vickey: 'Vickey Shrestha',
     adheesh: 'Adheesh Bhandari', krishna: 'Krishna Hari Thapa', sunil: 'Sunil Thapa', beemal: 'Beemal K.C.', suwas: 'Suwas Thapa',
     sunmaya: 'Sunmaya Tamang', ibu: 'Ibu Raj Thapa', sarin: 'Sarin Rajkarnikar', anita: 'Anita Galami', ayasha: 'Ayasha Shakya' };
-  const MODE_LABEL = { visit: 'Game opened', arcade: 'Arcade run', online: 'Online match' };
+  const MODE_LABEL = { visit: 'Game opened', arcade: 'Arcade run', online: 'Online match', download: 'Website download' };
+  // releases up to here were only the owner's own testing: left out of download counts unless asked for
+  const TEST_UPTO = '1.0.17';
+  const verNum = (t) => String(t || '').replace(/^v/i, '').split('.').map((x) => parseInt(x, 10) || 0).reduce((a, x) => a * 1000 + x, 0);
   const T_TRAFFIC = 'br_traffic_logs', T_SCORES = 'br_high_scores';
   const FREE_DB_BYTES = 500 * 1024 * 1024;
 
@@ -133,7 +136,7 @@
   // ---------- downloads (GitHub's counters) ----------
   let dlCache = null;
   async function downloadStats() {
-    if (dlCache) return dlCache;
+    if (dlCache && dlCache.showTest === $('dlShowTest').checked) return dlCache;
     let releases = [];
     for (let page = 1; page <= 3; page++) {
       const r = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100&page=${page}`, { cache: 'no-store' });
@@ -159,11 +162,13 @@
         // the "Stable download names" workflow downloads each versioned Windows / Mac file once
         if (versioned && k !== 'android' && names.has(a.name.replace(/-\d+\.\d+\.\d+-/, '-'))) c = Math.max(0, c - 1);
         t[k][versioned ? 'u' : 'n'] += c;
-        total[k][versioned ? 'u' : 'n'] += c;
       }
-      rows.push({ tag: rel.tag_name, date: rel.published_at || rel.created_at, t });
+      const test = verNum(rel.tag_name) <= verNum(TEST_UPTO);
+      if (test && !$('dlShowTest').checked) continue;
+      for (const k of KEYS) { total[k].n += t[k].n; total[k].u += t[k].u; }
+      rows.push({ tag: rel.tag_name, date: rel.published_at || rel.created_at, t, test });
     }
-    dlCache = { rows, total };
+    dlCache = { rows, total, showTest: $('dlShowTest').checked };
     return dlCache;
   }
   const sumP = (o) => o.n + o.u;
@@ -175,7 +180,47 @@
   }
   function tile(cls, k, v, s) { return `<div class="tile ${cls}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`; }
 
+  // ---------- website download log (who downloaded: IP + place, logged by the website's /dl/ links) ----------
+  const dlog = { page: 0, size: 50 };
+  let dlogSelected = () => [];
+  async function loadDownloadLog() {
+    const table = $('dlLog');
+    table.innerHTML = '<tbody><tr><td class="empty">Loading…</td></tr></tbody>';
+    const from = dlog.page * dlog.size;
+    const filt = (q) => { q = q.eq('mode', 'download'); const f = $('dlLogFile').value; return f ? q.eq('player_name', f) : q; };
+    const [{ data, count: total, error }, all] = await Promise.all([
+      filt(db.from(T_TRAFFIC).select('id, player_name, location, created_at', { count: 'exact' }).order('created_at', { ascending: false }).range(from, from + dlog.size - 1)),
+      fetchAll(T_TRAFFIC, 'player_name, location, created_at', (q) => q.eq('mode', 'download')).catch(() => [])
+    ]);
+    if (error) { table.innerHTML = `<tbody><tr><td class="empty">${esc(error.message)}</td></tr></tbody>`; return; }
+    const by = (f) => all.filter((l) => l.player_name === f).length;
+    const ips = new Set(all.map((l) => ipOf(l.location)).filter(Boolean));
+    const countries = new Set(all.map((l) => placeOf(l.location).split(', ').pop()));
+    $('dlLogSummary').innerHTML = `<b>${fmt(all.length)}</b> website downloads from <b>${fmt(ips.size)}</b> IP addresses in <b>${fmt(countries.size)}</b> countries &bull; ` +
+      `Windows installer <b>${fmt(by('Windows installer'))}</b> &bull; portable <b>${fmt(by('Windows portable'))}</b> &bull; macOS <b>${fmt(by('macOS'))}</b> &bull; Android <b>${fmt(by('Android'))}</b>`;
+    table.innerHTML = `<thead><tr><th><input type="checkbox" class="all" aria-label="Select page"></th><th>When</th><th>File</th><th>Place</th><th>IP</th><th></th></tr></thead><tbody>` +
+      (data.length ? data.map((l) => `<tr>
+        <td><input type="checkbox" class="sel" data-ids="${esc(l.id)}" aria-label="Select row"></td>
+        <td>${esc(when(l.created_at))}</td><td><b>${esc(l.player_name)}</b></td><td class="wrap">${esc(placeOf(l.location))}</td><td>${esc(ipOf(l.location))}</td>
+        <td><button class="btn ghost mini danger del" data-ids="${esc(l.id)}" type="button">Delete</button></td></tr>`).join('')
+        : '<tr><td colspan="6" class="empty">No website downloads logged yet. They appear here from now on.</td></tr>') + '</tbody>';
+    pager($('dlLogPager'), dlog.page, dlog.size, total, (p, s2) => { dlog.page = p; dlog.size = s2; loadDownloadLog(); });
+    dlogSelected = wireSelection(table, $('dlLogSel'), $('dlLogDelSel'));
+    table.querySelectorAll('button.del').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Permanently delete this download row?')) return;
+      if (await deleteIds(T_TRAFFIC, [+b.dataset.ids || b.dataset.ids])) { toast('Deleted'); loadDownloadLog(); }
+    }));
+  }
+  $('dlLogFile').addEventListener('change', () => { dlog.page = 0; loadDownloadLog(); });
+  $('dlLogDelSel').addEventListener('click', async () => {
+    const ids = dlogSelected();
+    if (!ids.length || !confirm(`Permanently delete ${fmt(ids.length)} selected download row(s)?`)) return;
+    if (await deleteIds(T_TRAFFIC, ids)) { toast(`Deleted ${fmt(ids.length)} row(s)`); loadDownloadLog(); }
+  });
+  $('dlShowTest').addEventListener('change', () => loadDownloads());
+
   async function loadDownloads() {
+    loadDownloadLog();
     $('dlTiles').innerHTML = ''; $('dlTable').innerHTML = '<tbody><tr><td class="empty">Loading from GitHub…</td></tr></tbody>';
     let st;
     try { st = await downloadStats(); } catch (e) { $('dlTable').innerHTML = `<tbody><tr><td class="empty">${esc(e.message)}</td></tr></tbody>`; return; }
@@ -192,7 +237,7 @@
     $('dlTable').innerHTML =
       `<thead><tr><th rowspan="2">Release</th><th rowspan="2">Date</th>${G.map(([, l, c]) => `<th colspan="2" class="grp ${c}">${l}</th>`).join('')}<th rowspan="2">Total</th></tr>
        <tr>${G.map(() => '<th class="gl">New</th><th>Updates</th>').join('')}</tr></thead>
-       <tbody>${st.rows.map((r) => `<tr><td><b>${esc(r.tag)}</b></td><td>${esc(day(r.date))}</td>${cells(r.t)}<td><b>${fmt(rowTotal(r.t))}</b></td></tr>`).join('')}</tbody>
+       <tbody>${st.rows.map((r) => `<tr${r.test ? ' class="test"' : ''}><td><b>${esc(r.tag)}</b>${r.test ? ' <span class="mute">test</span>' : ''}</td><td>${esc(day(r.date))}</td>${cells(r.t)}<td><b>${fmt(rowTotal(r.t))}</b></td></tr>`).join('')}</tbody>
        <tfoot><tr><td>All releases</td><td></td>${cells(st.total)}<td>${fmt(rowTotal(st.total))}</td></tr></tfoot>`;
   }
 
@@ -200,13 +245,13 @@
   async function loadOverview() {
     $('ovTiles').innerHTML = '<div class="empty">Loading…</div>';
     const [visits, d1, d7, arcade, online, scores, st, recent] = await Promise.all([
-      count(T_TRAFFIC), count(T_TRAFFIC, (q) => q.gte('created_at', sinceIso(1))), count(T_TRAFFIC, (q) => q.gte('created_at', sinceIso(7))),
+      count(T_TRAFFIC, (q) => q.eq('mode', 'visit')), count(T_TRAFFIC, (q) => q.eq('mode', 'visit').gte('created_at', sinceIso(1))), count(T_TRAFFIC, (q) => q.eq('mode', 'visit').gte('created_at', sinceIso(7))),
       count(T_TRAFFIC, (q) => q.eq('mode', 'arcade')), count(T_TRAFFIC, (q) => q.eq('mode', 'online')), count(T_SCORES),
       downloadStats().catch(() => null),
       fetchAll(T_TRAFFIC, 'player_name, mode, fighter_id, location, created_at', (q) => q.gte('created_at', sinceIso(30))).catch(() => [])
     ]);
     if (visits === null) { $('ovTiles').innerHTML = '<div class="empty">Could not read the database. Log out and in again.</div>'; return; }
-    const people = new Set(recent.map((l) => ipOf(l.location) || `${(l.player_name || '').toLowerCase()}|${placeOf(l.location)}`));
+    const people = new Set(recent.filter((l) => l.mode !== 'download').map((l) => ipOf(l.location) || `${(l.player_name || '').toLowerCase()}|${placeOf(l.location)}`));
     let dl = '—', dlSub = 'GitHub unavailable';
     if (st) { const p = platformTotals(st.total); dl = fmt(sumP(p.win) + sumP(p.mac) + sumP(p.and)); dlSub = `Windows ${fmt(sumP(p.win))} · Mac ${fmt(sumP(p.mac))} · Android ${fmt(sumP(p.and))}`; }
     $('ovTiles').innerHTML =
@@ -225,8 +270,9 @@
     };
     $('ovPlaces').innerHTML = bars(top(recent.map((l) => placeOf(l.location))), 'Place');
     $('ovFighters').innerHTML = bars(top(recent.filter((l) => l.fighter_id).map((l) => fighter(l.fighter_id))), 'Fighter');
-    const bytes = visits * 260 + scores * 230;   // rough size of one row of each table, indexes included
-    $('ovDb').innerHTML = `${fmt(visits)} traffic rows and ${fmt(scores)} high scores: about <b>${(bytes / 1048576).toFixed(2)} MB</b> of the free plan's 500 MB (${(bytes / FREE_DB_BYTES * 100).toFixed(2)}%). ` +
+    const rowsAll = (await count(T_TRAFFIC)) || visits;
+    const bytes = rowsAll * 260 + scores * 230;   // rough size of one row of each table, indexes included
+    $('ovDb').innerHTML = `${fmt(rowsAll)} traffic rows and ${fmt(scores)} high scores: about <b>${(bytes / 1048576).toFixed(2)} MB</b> of the free plan's 500 MB (${(bytes / FREE_DB_BYTES * 100).toFixed(2)}%). ` +
       'Each time someone opens the game adds one small row. To keep it small, delete old visits now and then:';
   }
   $('pruneBtn').addEventListener('click', async () => {

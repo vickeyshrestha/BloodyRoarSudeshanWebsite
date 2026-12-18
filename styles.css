@@ -357,3 +357,42 @@ a { color: var(--gold); }
 .req-notes b { color: var(--gold); }
 .req-notes em { font-style: normal; color: #fff; }
 @media (max-width: 1000px) { .req-grid { grid-template-columns: 1fr; max-width: 560px; margin: 0 auto; } .req-notes { grid-template-columns: 1fr; max-width: 560px; margin-left: auto; margin-right: auto; } }
+
+/* ---------- DOWNLOAD WIZARD (requirements -> install guide -> download) ---------- */
+.dlw { width: min(900px, 94vw); max-height: 92vh; padding: 0; border: 1px solid var(--line); border-radius: 20px; color: var(--ink);
+  background: linear-gradient(170deg, #1a161d, #0f0d12); box-shadow: 0 30px 100px rgba(0,0,0,.8); overflow: hidden; }
+.dlw[open] { display: flex; flex-direction: column; }
+.dlw::backdrop { background: rgba(5,4,7,.85); backdrop-filter: blur(4px); }
+.dlw-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 22px 26px 8px; }
+.dlw-kicker { margin: 0 0 4px; color: var(--gold); font-size: 12px; letter-spacing: 4px; text-transform: uppercase; font-weight: 700; }
+.dlw-head h2 { margin: 0; font: clamp(28px, 4vw, 40px)/1 var(--display); font-weight: normal; letter-spacing: 2px; text-transform: uppercase; }
+.dlw-head form { margin: 0; }
+.dlw-x { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.4); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+.dlw-dots { list-style: none; display: flex; gap: 8px; margin: 10px 26px 0; padding: 0 0 14px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.dlw-dots li { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mute); }
+.dlw-dots li span { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.2); font: 14px/1 var(--display); }
+.dlw-dots li.on { color: var(--ink); }
+.dlw-dots li.on span { background: var(--blood); border-color: var(--blood); color: #fff; }
+.dlw-dots li.done span { background: rgba(242,179,61,.18); border-color: var(--gold); color: var(--gold); }
+.dlw-body { padding: 18px 26px; overflow-y: auto; flex: 1; }
+.dlw-lead { margin: 0 0 14px; color: #d8cfbd; }
+.dlw-body .req { box-shadow: none; margin: 0; }
+.dlw-body .req h3, .dlw-body .req-sub { display: none; }
+.dlw-body .why { margin: 0 0 16px; color: #d8cfbd; }
+.dlw-body .why strong { color: var(--gold); }
+.dlw-body .steps { grid-template-columns: repeat(var(--cols, 4), 1fr); }
+.dlw-body .steps img { width: 100%; height: auto; }
+.dlw-body .safe { margin: 16px 0 0; padding: 12px 14px; border-left: 3px solid var(--gold); background: rgba(242,179,61,.07); border-radius: 0 10px 10px 0; color: #d8cfbd; font-size: 14.5px; }
+.dlw-final { text-align: center; padding: 26px 0 10px; }
+.dlw-get { font-size: 18px; padding: 18px 40px; }
+.dlw-file { color: var(--mute); font-size: 14px; margin: 14px 0 0; }
+.dlw-started { color: var(--gold); margin: 12px 0 0; }
+.dlw-foot { display: flex; justify-content: space-between; gap: 12px; padding: 14px 26px 20px; border-top: 1px solid rgba(255,255,255,.08); }
+.btn-ghost { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.2); color: var(--ink); }
+.dlw-foot .btn { padding: 12px 26px; }
+@media (max-width: 760px) { .dlw-body .steps { grid-template-columns: 1fr; } .dlw-dots li { font-size: 0; gap: 0; justify-content: center; } }
+@media (max-width: 560px) {
+  .dlw { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+  .dlw-head, .dlw-body, .dlw-foot { padding-left: 16px; padding-right: 16px; }
+  .dlw-dots { margin: 8px 16px 0; }
+}

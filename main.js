@@ -160,11 +160,89 @@
   lb.addEventListener('click', (e) => { if (e.target === lb) lb.close(); });
   lb.addEventListener('close', () => { lbImg.removeAttribute('src'); });
 
+
+  // ---------- download wizard: requirements -> how to install -> download ----------
+  // Every download button opens it; without JavaScript the buttons still download directly.
+  const wiz = $('#dlWizard');
+  let latestRel = null;
+  const PLATFORMS = {
+    win: { title: 'Windows', req: 'Windows', cols: 4, guide: (portable) => `
+      <p class="why">When you open the ${portable ? 'game' : 'installer'}, Windows may show a blue <strong>"Windows protected your PC"</strong> box. This is not a virus warning: Windows shows it for any new app whose maker hasn't bought a paid code-signing certificate. Here's how to get past it:</p>
+      <ol class="steps">
+        <li><b>Open</b> the downloaded <em>${portable ? 'BloodyRoarSudeshans-Windows-Portable.exe' : 'BloodyRoarSudeshans-Windows-Setup.exe'}</em>.</li>
+        <li>If the blue box appears, click <b>More info</b>.<img src="/img/install/smartscreen-1.webp" alt="Windows protected your PC box, with the More info link under the message" width="532" height="498" /></li>
+        <li>Click <b>Run anyway</b>.<img src="/img/install/smartscreen-2.webp" alt="The same box after More info, now showing the Run anyway button" width="524" height="493" /></li>
+        <li>${portable ? 'The game starts right away, no install needed. Keep the .exe anywhere you like.' : 'Pick a folder (default <em>C:\\Games\\Sudeshans Roar</em>), press <b>Install</b>, and the game starts.'} From then on it updates itself.</li>
+      </ol>
+      <p class="safe">It's safe: the download comes straight from the game's official GitHub releases, built automatically from the game's own code. The warning only appears the first time.</p>` },
+    mac: { title: 'macOS', req: 'macOS', cols: 4, guide: () => `
+      <p class="why">The Mac version isn't notarized by Apple yet (that needs a paid Apple developer account), so macOS asks you to confirm the first time you open it.</p>
+      <ol class="steps">
+        <li><b>Open</b> the downloaded <em>BloodyRoarSudeshans-macOS.dmg</em>.</li>
+        <li><b>Drag</b> Sudeshans Roar into the <b>Applications</b> folder.</li>
+        <li>Open the game. If macOS says it can't be opened, go to <b>System Settings &rarr; Privacy &amp; Security</b>.</li>
+        <li>Scroll down and press <b>Open Anyway</b>, then <b>Open</b>. From then on it opens normally and updates itself.</li>
+      </ol>
+      <p class="safe">It's safe: the download comes straight from the game's official GitHub releases, built automatically from the game's own code.</p>` },
+    android: { title: 'Android', req: 'Android', cols: 3, guide: () => `
+      <p class="why">The game is installed directly from this website (not the Play Store), so Android asks for permission once.</p>
+      <ol class="steps">
+        <li><b>Open</b> the downloaded <em>BloodyRoarSudeshans-Android.apk</em> (from the download notification or your Downloads folder).</li>
+        <li>If Android asks, turn on <b>Allow from this source</b> (<em>Install unknown apps</em>) for your browser, then go back.</li>
+        <li>Tap <b>Install</b>, then <b>Open</b>. The game plays in landscape, full screen. Later updates download inside the game: just tap <b>Update</b>.</li>
+      </ol>
+      <p class="safe">It's safe: the download comes straight from the game's official GitHub releases, signed with the game's own key.</p>` }
+  };
+  const platformOf = (href) => (/\.apk$/i.test(href) ? 'android' : /\.dmg$/i.test(href) ? 'mac' : 'win');
+  let step = 0, cur = null;
+  function showStep(n) {
+    step = n;
+    wiz.querySelectorAll('.dlw-step').forEach((s) => { s.hidden = +s.dataset.step !== n; });
+    wiz.querySelectorAll('.dlw-dots li').forEach((li, i) => { li.classList.toggle('on', i === n); li.classList.toggle('done', i < n); });
+    $('#dlwBack').style.visibility = n === 0 ? 'hidden' : 'visible';
+    $('#dlwNext').style.display = n === 2 ? 'none' : '';
+    $('#dlwNext').textContent = n === 1 ? 'I understand, next' : 'Next';
+    wiz.querySelector('.dlw-body').scrollTop = 0;
+  }
+  function openWizard(a) {
+    const href = a.getAttribute('href');
+    const plat = platformOf(href), P = PLATFORMS[plat], portable = /Portable/i.test(href);
+    cur = { href };
+    $('#dlwKicker').textContent = 'Download · ' + (plat === 'win' ? (portable ? 'portable .exe' : 'installer') : plat === 'mac' ? '.dmg' : '.apk');
+    $('#dlwTitle').textContent = P.title;
+    const card = [...document.querySelectorAll('#requirements .req')].find((c) => c.querySelector('h3').textContent.trim() === P.req);
+    const req = $('#dlwReq'); req.innerHTML = '';
+    if (card) { const c = card.cloneNode(true); c.classList.remove('reveal'); req.appendChild(c); }
+    const g = $('#dlwGuide'); g.innerHTML = P.guide(portable); g.style.setProperty('--cols', P.cols);
+    const get = $('#dlwGet');
+    get.href = href;
+    get.textContent = 'Download for ' + P.title;
+    const name = href.split('/').pop();
+    const asset = latestRel && (latestRel.assets || []).find((x) => x.name === name);
+    $('#dlwFile').textContent = name + (asset ? ` · ${Math.round(asset.size / 1048576)} MB` : '') + (latestRel ? ` · ${latestRel.tag_name}` : '');
+    $('#dlwStarted').hidden = true;
+    showStep(0);
+    wiz.showModal();
+  }
+  if (wiz && wiz.showModal) {
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href*="/releases/latest/download/"]');
+      if (!a || a.id === 'dlwGet' || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      openWizard(a);
+    });
+    $('#dlwNext').addEventListener('click', () => showStep(Math.min(2, step + 1)));
+    $('#dlwBack').addEventListener('click', () => showStep(Math.max(0, step - 1)));
+    $('#dlwGet').addEventListener('click', () => { $('#dlwStarted').hidden = false; });
+    wiz.addEventListener('click', (e) => { if (e.target === wiz) wiz.close(); });
+  }
+
   // ---------- latest release label (GitHub; the buttons work without it) ----------
   fetch('https://api.github.com/repos/vickeyshrestha/BloodyRoarSudeshans/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
     .then((r) => (r.ok ? r.json() : null))
     .then((rel) => {
       if (!rel || !rel.tag_name) return;
+      latestRel = rel;
       const el = $('#releaseInfo');
       const d = rel.published_at ? new Date(rel.published_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
       el.textContent = `Latest version ${rel.tag_name}${d ? ' · released ' + d : ''}`;

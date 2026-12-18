@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
   <link rel="preload" as="image" href="/img/concept/keyart.webp" fetchpriority="high" />
-  <link rel="stylesheet" href="/styles.css?v=8" />
+  <link rel="stylesheet" href="/styles.css?v=9" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -332,12 +332,46 @@
     </div>
   </footer>
 
+  <dialog class="dlw" id="dlWizard" aria-labelledby="dlwTitle">
+    <div class="dlw-head">
+      <div>
+        <p class="dlw-kicker" id="dlwKicker">Download</p>
+        <h2 id="dlwTitle">Windows</h2>
+      </div>
+      <form method="dialog"><button class="dlw-x" aria-label="Close">&times;</button></form>
+    </div>
+    <ol class="dlw-dots" aria-hidden="true">
+      <li class="on"><span>1</span>System requirements</li>
+      <li><span>2</span>How to install</li>
+      <li><span>3</span>Download</li>
+    </ol>
+    <div class="dlw-body">
+      <section class="dlw-step" data-step="0">
+        <p class="dlw-lead">First, check that your device can run the game.</p>
+        <div id="dlwReq"></div>
+      </section>
+      <section class="dlw-step" data-step="1" hidden>
+        <div id="dlwGuide"></div>
+      </section>
+      <section class="dlw-step dlw-final" data-step="2" hidden>
+        <p class="dlw-lead">You're all set.</p>
+        <a class="btn btn-blood dlw-get" id="dlwGet" href="#">Download</a>
+        <p class="dlw-file" id="dlwFile"></p>
+        <p class="dlw-started" id="dlwStarted" hidden>Your download has started. If it didn't, press the button again.</p>
+      </section>
+    </div>
+    <div class="dlw-foot">
+      <button type="button" class="btn btn-ghost" id="dlwBack">Back</button>
+      <button type="button" class="btn btn-gold" id="dlwNext">Next</button>
+    </div>
+  </dialog>
+
   <dialog class="lightbox" id="lightbox" aria-label="Concept art">
     <form method="dialog"><button class="lb-close" aria-label="Close">&times;</button></form>
     <img id="lbImg" alt="" />
     <p id="lbCap"></p>
   </dialog>
 
-  <script src="/main.js?v=4" defer></script>
+  <script src="/main.js?v=5" defer></script>
 </body>
 </html>

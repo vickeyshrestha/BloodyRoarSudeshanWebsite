@@ -154,13 +154,16 @@
       if (rel.draft) continue;
       const t = blank();
       const names = new Set((rel.assets || []).map((a) => a.name));
+      // from 1.0.22 the files are SudeshansRoar-...; the BloodyRoarSudeshans-... copies beside them are for
+      // older installs' updaters, and only the new names are fetched by the workflow
+      const renamed = [...names].some((n) => n.startsWith('SudeshansRoar-'));
       for (const a of rel.assets || []) {
         const k = keyOf(a.name);
         if (!k) continue;
         const versioned = /-\d+\.\d+\.\d+-/.test(a.name);
         let c = a.download_count || 0;
         // the "Stable download names" workflow downloads each versioned Windows / Mac file once
-        if (versioned && k !== 'android' && names.has(a.name.replace(/-\d+\.\d+\.\d+-/, '-'))) c = Math.max(0, c - 1);
+        if (versioned && k !== 'android' && (!renamed || a.name.startsWith('SudeshansRoar-')) && names.has(a.name.replace(/-\d+\.\d+\.\d+-/, '-'))) c = Math.max(0, c - 1);
         t[k][versioned ? 'u' : 'n'] += c;
       }
       const test = verNum(rel.tag_name) <= verNum(TEST_UPTO);

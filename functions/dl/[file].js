@@ -5,6 +5,11 @@ const SUPABASE_URL = 'https://fdnbohkxuhxmuvoletmg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_fecxk5etyuI8bYLWRFs5WQ_6VHgw7zT';
 const REPO = 'vickeyshrestha/BloodyRoarSudeshans';
 const FILES = {
+  'SudeshansRoar-Windows-Setup.exe': 'Windows installer',
+  'SudeshansRoar-Windows-Portable.exe': 'Windows portable',
+  'SudeshansRoar-macOS.dmg': 'macOS',
+  'SudeshansRoar-Android.apk': 'Android',
+  // names from before the rename (1.0.21 and older), still attached to every release for old links
   'BloodyRoarSudeshans-Windows-Setup.exe': 'Windows installer',
   'BloodyRoarSudeshans-Windows-Portable.exe': 'Windows portable',
   'BloodyRoarSudeshans-macOS.dmg': 'macOS',

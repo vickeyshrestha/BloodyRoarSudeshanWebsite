@@ -169,7 +169,7 @@
     win: { title: 'Windows', req: 'Windows', cols: 4, guide: (portable) => `
       <p class="why">When you open the ${portable ? 'game' : 'installer'}, Windows may show a blue <strong>"Windows protected your PC"</strong> box. This is not a virus warning: Windows shows it for any new app whose maker hasn't bought a paid code-signing certificate. Here's how to get past it:</p>
       <ol class="steps">
-        <li><b>Open</b> the downloaded <em>${portable ? 'BloodyRoarSudeshans-Windows-Portable.exe' : 'BloodyRoarSudeshans-Windows-Setup.exe'}</em>.</li>
+        <li><b>Open</b> the downloaded <em>${portable ? 'SudeshansRoar-Windows-Portable.exe' : 'SudeshansRoar-Windows-Setup.exe'}</em>.</li>
         <li>If the blue box appears, click <b>More info</b>.<img src="/img/install/smartscreen-1.webp" alt="Windows protected your PC box, with the More info link under the message" width="532" height="498" /></li>
         <li>Click <b>Run anyway</b>.<img src="/img/install/smartscreen-2.webp" alt="The same box after More info, now showing the Run anyway button" width="524" height="493" /></li>
         <li>${portable ? 'The game starts right away, no install needed. Keep the .exe anywhere you like.' : 'Pick a folder (default <em>C:\\Games\\Sudeshans Roar</em>), press <b>Install</b>, and the game starts.'} From then on it updates itself.</li>
@@ -178,8 +178,8 @@
     mac: { title: 'macOS', req: 'macOS', cols: 4, guide: () => `
       <p class="why"><strong>One download for every Mac.</strong> It's a universal app: the same file runs natively on Apple silicon (M1, M2, M3, M4…) and on Intel Macs, so there's nothing to choose. Not sure which Mac you have? <em>Apple menu &rarr; About This Mac</em> shows <em>Chip: Apple M…</em> or <em>Processor: Intel…</em>. Either one works.</p>
       <ol class="steps">
-        <li><b>Open</b> the downloaded <em>BloodyRoarSudeshans-macOS.dmg</em>.</li>
-        <li><b>Drag</b> Bloody Roar Sudeshans into the <b>Applications</b> folder.</li>
+        <li><b>Open</b> the downloaded <em>SudeshansRoar-macOS.dmg</em>.</li>
+        <li><b>Drag</b> Sudeshans Roar into the <b>Applications</b> folder.</li>
         <li>Open the game from Applications. If macOS says Apple <em>cannot check it</em>, go to <b>System Settings &rarr; Privacy &amp; Security</b>.</li>
         <li>Scroll down, press <b>Open Anyway</b>, then <b>Open</b>. From then on it opens normally and updates itself.</li>
       </ol>
@@ -188,7 +188,7 @@
         <ol>
           <li>Open <b>Terminal</b> (press <em>Cmd + Space</em>, type <em>Terminal</em>, press Return).</li>
           <li>Paste this and press Return:
-            <div class="cmd"><code id="macCmd">xattr -cr "/Applications/Bloody Roar Sudeshans.app"</code><button type="button" class="cmd-copy" data-copy="macCmd">Copy</button></div></li>
+            <div class="cmd"><code id="macCmd">xattr -cr "/Applications/Sudeshans Roar.app"</code><button type="button" class="cmd-copy" data-copy="macCmd">Copy</button></div></li>
           <li>Open the game again. You only ever need to do this once; updates install without it.</li>
         </ol>
       </div>
@@ -196,7 +196,7 @@
     android: { title: 'Android', req: 'Android', cols: 3, guide: () => `
       <p class="why">The game is installed directly from this website (not the Play Store), so Android asks for permission once.</p>
       <ol class="steps">
-        <li><b>Open</b> the downloaded <em>BloodyRoarSudeshans-Android.apk</em> (from the download notification or your Downloads folder).</li>
+        <li><b>Open</b> the downloaded <em>SudeshansRoar-Android.apk</em> (from the download notification or your Downloads folder).</li>
         <li>If Android asks, turn on <b>Allow from this source</b> (<em>Install unknown apps</em>) for your browser, then go back.</li>
         <li>Tap <b>Install</b>, then <b>Open</b>. The game plays in landscape, full screen. Later updates download inside the game: just tap <b>Update</b>.</li>
       </ol>

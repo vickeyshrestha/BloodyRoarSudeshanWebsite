@@ -145,6 +145,14 @@
       releases = releases.concat(batch);
       if (batch.length < 100) break;
     }
+    // Old releases' download files were deleted from GitHub (they held music that had to go); their
+    // download counts were saved first in archived-downloads.json and are counted from there
+    let archive = {};
+    try { const r = await fetch('/admin/archived-downloads.json', { cache: 'no-store' }); if (r.ok) archive = await r.json(); } catch {}
+    const live = new Set(releases.map((r) => r.tag_name));
+    releases = releases.map((r) => ((!r.assets || !r.assets.length) && archive[r.tag_name] ? { ...r, assets: archive[r.tag_name].assets } : r));
+    for (const [tag, a] of Object.entries(archive)) if (!live.has(tag)) releases.push({ tag_name: tag, published_at: a.date, assets: a.assets });
+    releases.sort((x, y) => verNum(y.tag_name) - verNum(x.tag_name));
     const KEYS = ['setup', 'portable', 'mac', 'android'];
     const keyOf = (n) => (/\.apk$/i.test(n) ? 'android' : /\.dmg$/i.test(n) ? 'mac' : /\.exe$/i.test(n) ? (/portable/i.test(n) ? 'portable' : 'setup') : null);
     const blank = () => Object.fromEntries(KEYS.map((k) => [k, { n: 0, u: 0 }]));

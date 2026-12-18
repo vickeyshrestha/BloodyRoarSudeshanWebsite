@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin report · Sudeshans Roar</title>
+  <link rel="icon" type="image/png" href="/img/favicon.png" />
+  <link rel="stylesheet" href="/admin/admin.css?v=1" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img src="/img/favicon.png" alt="" width="28" height="28" /><span>SUDESHANS <b>ROAR</b></span></a>
+    <span class="tag">Admin report</span>
+    <button id="logout" class="btn ghost hidden" type="button">Log out</button>
+  </header>
+
+  <!-- LOGIN -->
+  <main id="login" class="login">
+    <form id="loginForm" class="card login-card" autocomplete="off">
+      <h1>Admin login</h1>
+      <p class="mute">Downloads, players, traffic and high scores in one report.</p>
+      <label>Username <input id="user" required autocomplete="username" /></label>
+      <label>Password <input id="pass" type="password" required autocomplete="current-password" /></label>
+      <button class="btn gold" type="submit">Log in</button>
+      <p id="loginMsg" class="msg" role="status"></p>
+    </form>
+  </main>
+
+  <!-- REPORT -->
+  <main id="app" class="app hidden">
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-tab="overview" type="button">Overview</button>
+      <button class="tab" data-tab="downloads" type="button">Downloads &amp; updates</button>
+      <button class="tab" data-tab="traffic" type="button">Players &amp; traffic</button>
+      <button class="tab" data-tab="scores" type="button">High scores</button>
+    </nav>
+
+    <!-- OVERVIEW -->
+    <section id="tab-overview" class="pane">
+      <div class="pane-head">
+        <h2>Overview</h2>
+        <button class="btn ghost" data-refresh="overview" type="button">Refresh</button>
+      </div>
+      <div id="ovTiles" class="tiles"></div>
+      <div class="grid2">
+        <div class="card">
+          <h3>Top places <span class="mute">last 30 days</span></h3>
+          <div class="tbl-wrap"><table id="ovPlaces" class="tbl"></table></div>
+        </div>
+        <div class="card">
+          <h3>Most played fighters <span class="mute">last 30 days</span></h3>
+          <div class="tbl-wrap"><table id="ovFighters" class="tbl"></table></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Database size</h3>
+        <p id="ovDb" class="mute"></p>
+        <div class="row-actions">
+          <label class="inline">Delete visits older than
+            <select id="pruneDays">
+              <option value="30">30 days</option>
+              <option value="90" selected>90 days</option>
+              <option value="180">180 days</option>
+              <option value="365">1 year</option>
+            </select>
+          </label>
+          <button id="pruneBtn" class="btn red" type="button">Delete old visits</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOADS -->
+    <section id="tab-downloads" class="pane hidden">
+      <div class="pane-head">
+        <h2>Downloads &amp; updates</h2>
+        <button class="btn ghost" data-refresh="downloads" type="button">Refresh</button>
+      </div>
+      <div id="dlTiles" class="tiles"></div>
+      <div class="card">
+        <div class="tbl-wrap"><table id="dlTable" class="tbl num"></table></div>
+        <p class="note">Counted by GitHub for every file download. <b>New</b> = the website's download buttons. <b>Updates</b> = the game updating itself (plus anyone who downloads a versioned file from the GitHub releases page). The release robot's own copy of each Windows / Mac file is already taken off. Android in-game updates start from 1.0.18. These are GitHub's counters, so they can't be deleted.</p>
+      </div>
+    </section>
+
+    <!-- TRAFFIC -->
+    <section id="tab-traffic" class="pane hidden">
+      <div class="pane-head">
+        <h2>Players &amp; traffic</h2>
+        <button class="btn ghost" data-refresh="traffic" type="button">Refresh</button>
+      </div>
+      <div class="filters card">
+        <div class="seg" id="trView">
+          <button class="on" data-v="visits" type="button">All visits</button>
+          <button data-v="people" type="button">People</button>
+        </div>
+        <label>Period
+          <select id="trPeriod">
+            <option value="1">Last 24 hours</option>
+            <option value="7">Last 7 days</option>
+            <option value="30" selected>Last 30 days</option>
+            <option value="90">Last 90 days</option>
+            <option value="0">All time</option>
+          </select>
+        </label>
+        <label>Type
+          <select id="trMode">
+            <option value="">All</option>
+            <option value="visit">Game opened</option>
+            <option value="arcade">Arcade run</option>
+            <option value="online">Online match</option>
+          </select>
+        </label>
+        <label class="grow">Search <input id="trSearch" placeholder="Player name, city or IP" /></label>
+      </div>
+      <div id="trSummary" class="summary"></div>
+      <div class="card">
+        <div class="bulk">
+          <span id="trSel" class="mute">0 selected</span>
+          <button id="trDelSel" class="btn red" type="button" disabled>Delete selected</button>
+          <button id="trDelMatch" class="btn ghost" type="button">Delete everything shown by this filter</button>
+          <button id="trClear" class="btn ghost danger" type="button">Clear all traffic</button>
+        </div>
+        <div class="tbl-wrap"><table id="trTable" class="tbl"></table></div>
+        <div class="pager" id="trPager"></div>
+      </div>
+    </section>
+
+    <!-- SCORES -->
+    <section id="tab-scores" class="pane hidden">
+      <div class="pane-head">
+        <h2>High scores</h2>
+        <button class="btn ghost" data-refresh="scores" type="button">Refresh</button>
+      </div>
+      <div class="filters card">
+        <label>Mode
+          <select id="scMode">
+            <option value="">All</option>
+            <option value="arcade">Arcade</option>
+            <option value="online">Online</option>
+          </select>
+        </label>
+        <label class="grow">Search <input id="scSearch" placeholder="Player name or city" /></label>
+      </div>
+      <div class="card">
+        <div class="bulk">
+          <span id="scSel" class="mute">0 selected</span>
+          <button id="scDelSel" class="btn red" type="button" disabled>Delete selected</button>
+          <button id="scClear" class="btn ghost danger" type="button">Clear all scores</button>
+        </div>
+        <div class="tbl-wrap"><table id="scTable" class="tbl"></table></div>
+        <div class="pager" id="scPager"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/admin/admin.js?v=1" defer></script>
+</body>
+</html>

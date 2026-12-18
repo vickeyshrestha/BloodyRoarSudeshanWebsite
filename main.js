@@ -176,14 +176,23 @@
       </ol>
       <p class="safe">It's safe: the download comes straight from the game's official GitHub releases, built automatically from the game's own code. The warning only appears the first time.</p>` },
     mac: { title: 'macOS', req: 'macOS', cols: 4, guide: () => `
-      <p class="why">The Mac version isn't notarized by Apple yet (that needs a paid Apple developer account), so macOS asks you to confirm the first time you open it.</p>
+      <p class="why"><strong>One download for every Mac.</strong> It's a universal app: the same file runs natively on Apple silicon (M1, M2, M3, M4…) and on Intel Macs, so there's nothing to choose. Not sure which Mac you have? <em>Apple menu &rarr; About This Mac</em> shows <em>Chip: Apple M…</em> or <em>Processor: Intel…</em>. Either one works.</p>
       <ol class="steps">
         <li><b>Open</b> the downloaded <em>BloodyRoarSudeshans-macOS.dmg</em>.</li>
-        <li><b>Drag</b> Sudeshans Roar into the <b>Applications</b> folder.</li>
-        <li>Open the game. If macOS says it can't be opened, go to <b>System Settings &rarr; Privacy &amp; Security</b>.</li>
-        <li>Scroll down and press <b>Open Anyway</b>, then <b>Open</b>. From then on it opens normally and updates itself.</li>
+        <li><b>Drag</b> Bloody Roar Sudeshans into the <b>Applications</b> folder.</li>
+        <li>Open the game from Applications. If macOS says Apple <em>cannot check it</em>, go to <b>System Settings &rarr; Privacy &amp; Security</b>.</li>
+        <li>Scroll down, press <b>Open Anyway</b>, then <b>Open</b>. From then on it opens normally and updates itself.</li>
       </ol>
-      <p class="safe">It's safe: the download comes straight from the game's official GitHub releases, built automatically from the game's own code.</p>` },
+      <div class="fix">
+        <p><strong>Does it say the app "is damaged and can't be opened"?</strong> It isn't damaged. macOS tags every file downloaded from the internet as "quarantined", and on newer Macs it refuses to open quarantined apps from developers without a paid Apple ID. Remove the tag once:</p>
+        <ol>
+          <li>Open <b>Terminal</b> (press <em>Cmd + Space</em>, type <em>Terminal</em>, press Return).</li>
+          <li>Paste this and press Return:
+            <div class="cmd"><code id="macCmd">xattr -cr "/Applications/Bloody Roar Sudeshans.app"</code><button type="button" class="cmd-copy" data-copy="macCmd">Copy</button></div></li>
+          <li>Open the game again. You only ever need to do this once; updates install without it.</li>
+        </ol>
+      </div>
+      <p class="safe">It's safe: the download comes straight from the game's official GitHub releases, built automatically from the game's own code. The command only removes macOS's "downloaded from the internet" tag from this one app.</p>` },
     android: { title: 'Android', req: 'Android', cols: 3, guide: () => `
       <p class="why">The game is installed directly from this website (not the Play Store), so Android asks for permission once.</p>
       <ol class="steps">
@@ -234,7 +243,14 @@
     $('#dlwNext').addEventListener('click', () => showStep(Math.min(2, step + 1)));
     $('#dlwBack').addEventListener('click', () => showStep(Math.max(0, step - 1)));
     $('#dlwGet').addEventListener('click', () => { $('#dlwStarted').hidden = false; });
-    wiz.addEventListener('click', (e) => { if (e.target === wiz) wiz.close(); });
+    wiz.addEventListener('click', (e) => {
+      if (e.target === wiz) { wiz.close(); return; }
+      const c = e.target.closest('.cmd-copy');
+      if (!c) return;
+      const text = $('#' + c.dataset.copy).textContent;
+      const done = () => { c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy'; }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => {});
+    });
   }
 
   // ---------- latest release label (GitHub; the buttons work without it) ----------

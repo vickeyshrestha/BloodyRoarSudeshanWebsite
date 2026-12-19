@@ -298,7 +298,6 @@ a { color: var(--gold); }
 .browser-play { margin-top: 26px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding: 24px 28px; border-radius: 18px; border: 1px dashed rgba(242,179,61,.4); background: rgba(242,179,61,.05); }
 .browser-play h3 { margin: 0 0 4px; font: 24px/1.1 var(--display); font-weight: normal; letter-spacing: 1.5px; text-transform: uppercase; }
 .browser-play p { margin: 0; color: var(--mute); }
-.itch-play { margin-top: 14px; border-style: solid; border-color: rgba(250,92,92,.35); background: rgba(250,92,92,.05); }
 .browser-play > div { flex: 1 1 280px; }
 .invite { display: flex; gap: 10px; flex: 0 1 380px; }
 .invite input { flex: 1; min-width: 0; padding: 14px 16px; border-radius: 10px; border: 1px solid rgba(242,179,61,.35); background: rgba(0,0,0,.35); color: #fff; font: 16px/1 var(--sans); letter-spacing: 1px; text-transform: uppercase; }

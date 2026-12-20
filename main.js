@@ -202,63 +202,6 @@
       </ol>
       <p class="safe">It's safe: the download comes straight from the game's official GitHub releases, signed with the game's own key.</p>` }
   };
-  // Injured Dragons (beta): same three-step guide, its own files and install steps. Downloads go straight to the game's
-  // GitHub releases (file names carry the version, so the newest ones are looked up below).
-  const DRAGONS_REL = 'https://github.com/vickeyshrestha/Multiple-Dragon/releases/latest';
-  const DRAGONS_REQ = {
-    win: '<p class="why">Windows 10 or 11, 64-bit. A PC with a gamepad plays best (up to 4 players on one screen); the keyboard works too.</p>',
-    mac: '<p class="why">macOS 12 Monterey or newer. Pick the download that matches your Mac: <em>Apple menu &rarr; About This Mac</em> shows <em>Chip: Apple M…</em> (Apple silicon) or <em>Processor: Intel…</em> (Intel).</p>',
-    android: '<p class="why">Android 7.0 or newer. The game is built for a desktop PC with a controller, but it plays on phones with the on-screen controls.</p>',
-  };
-  const DRAGONS = {
-    win: { title: 'Windows', cols: 4, guide: (file) => `
-      <p class="why">When you open the installer, Windows may show a blue <strong>"Windows protected your PC"</strong> box. This is not a virus warning: Windows shows it for any new app whose maker hasn't bought a paid code-signing certificate. Here's how to get past it:</p>
-      <ol class="steps">
-        <li><b>Open</b> the downloaded <em>${file}</em>.</li>
-        <li>If the blue box appears, click <b>More info</b>.<img src="/img/install/smartscreen-1.webp" alt="Windows protected your PC box, with the More info link under the message" width="532" height="498" /></li>
-        <li>Click <b>Run anyway</b>.<img src="/img/install/smartscreen-2.webp" alt="The same box after More info, now showing the Run anyway button" width="524" height="493" /></li>
-        <li>Pick a folder, press <b>Install</b>, and start <b>Injured Dragons</b> from the desktop or Start menu shortcut.</li>
-      </ol>
-      <p class="safe">It's safe: the download comes straight from the game's official GitHub releases, built automatically from the game's own code. The warning only appears the first time.</p>` },
-    mac: { title: 'macOS', cols: 4, guide: (file) => `
-      <p class="why">There are two Mac downloads: <strong>Apple silicon</strong> (M1, M2, M3, M4…) and <strong>Intel</strong>. You picked <em>${file}</em>.</p>
-      <ol class="steps">
-        <li><b>Open</b> the downloaded <em>${file}</em>.</li>
-        <li><b>Drag</b> Injured Dragons into the <b>Applications</b> folder.</li>
-        <li>Open the game from Applications. If macOS says Apple <em>cannot check it</em>, go to <b>System Settings &rarr; Privacy &amp; Security</b>.</li>
-        <li>Scroll down, press <b>Open Anyway</b>, then <b>Open</b>. From then on it opens normally.</li>
-      </ol>
-      <div class="fix">
-        <p><strong>Does it say the app "is damaged and can't be opened"?</strong> It isn't damaged. macOS tags every file downloaded from the internet as "quarantined", and on newer Macs it refuses to open quarantined apps from developers without a paid Apple ID. Remove the tag once:</p>
-        <ol>
-          <li>Open <b>Terminal</b> (press <em>Cmd + Space</em>, type <em>Terminal</em>, press Return).</li>
-          <li>Paste this and press Return:
-            <div class="cmd"><code id="macCmdDragons">xattr -cr "/Applications/Injured Dragons.app"</code><button type="button" class="cmd-copy" data-copy="macCmdDragons">Copy</button></div></li>
-          <li>Open the game again.</li>
-        </ol>
-      </div>
-      <p class="safe">It's safe: the download comes straight from the game's official GitHub releases, built automatically from the game's own code. The command only removes macOS's "downloaded from the internet" tag from this one app.</p>` },
-    android: { title: 'Android', cols: 3, guide: (file) => `
-      <p class="why">The game is installed directly from this website (not the Play Store), so Android asks for permission once.</p>
-      <ol class="steps">
-        <li><b>Open</b> the downloaded <em>${file}</em> (from the download notification or your Downloads folder).</li>
-        <li>If Android asks, turn on <b>Allow from this source</b> (<em>Install unknown apps</em>) for your browser, then go back.</li>
-        <li>Tap <b>Install</b>, then <b>Open</b>. If Android says the app can't be installed over an older copy, uninstall the old Injured Dragons first, then install again.</li>
-      </ol>
-      <p class="safe">It's safe: the download comes straight from the game's official GitHub releases, built automatically from the game's own code.</p>` },
-  };
-  // newest releases first; each file comes from the newest release that already has it (a release's installers
-  // appear one by one while they build)
-  let dragonsRels = [];
-  const DRAGONS_FILE = { win: /^Injured-Dragons-Setup-[\d.]+\.exe$/, 'mac-arm64': /-mac-arm64\.dmg$/, 'mac-x64': /-mac-x64\.dmg$/, android: /^Injured-Dragons-[\d.]+\.apk$/ };
-  const dragonsPick = (kind) => {
-    for (const rel of dragonsRels) {
-      const asset = (rel.assets || []).find((x) => DRAGONS_FILE[kind].test(x.name));
-      if (asset) return { rel, asset };
-    }
-    return null;
-  };
-  const dragonsAsset = (kind) => dragonsPick(kind)?.asset;
   const platformOf = (href) => (/\.apk$/i.test(href) ? 'android' : /\.dmg$/i.test(href) ? 'mac' : 'win');
   let step = 0, cur = null;
   function showStep(n) {
@@ -270,25 +213,7 @@
     $('#dlwNext').textContent = n === 1 ? 'I understand, next' : 'Next';
     wiz.querySelector('.dlw-body').scrollTop = 0;
   }
-  function openDragonsWizard(a) {
-    const kind = a.dataset.dragons, plat = kind.startsWith('mac') ? 'mac' : kind, P = DRAGONS[plat];
-    const asset = dragonsAsset(kind);
-    const file = asset ? asset.name : { win: 'Injured-Dragons-Setup.exe', 'mac-arm64': 'Injured Dragons (Apple silicon) .dmg', 'mac-x64': 'Injured Dragons (Intel) .dmg', android: 'Injured-Dragons.apk' }[kind];
-    $('#dlwKicker').textContent = 'Injured Dragons beta · ' + (plat === 'win' ? 'installer' : plat === 'mac' ? (kind === 'mac-arm64' ? 'Apple silicon .dmg' : 'Intel .dmg') : '.apk');
-    $('#dlwTitle').textContent = P.title;
-    $('#dlwReq').innerHTML = DRAGONS_REQ[plat];
-    const g = $('#dlwGuide'); g.innerHTML = P.guide(file); g.style.setProperty('--cols', P.cols);
-    const get = $('#dlwGet');
-    // without the GitHub lookup (offline / rate limited) the button opens the release page instead
-    get.href = asset ? `/dlid/${kind}?v=${encodeURIComponent(dragonsPick(kind).rel.tag_name)}&f=${encodeURIComponent(asset.name)}` : DRAGONS_REL;   // logged, then sent to GitHub
-    get.textContent = 'Download for ' + P.title;
-    $('#dlwFile').textContent = asset ? `${asset.name} · ${Math.round(asset.size / 1048576)} MB · ${dragonsPick(kind).rel.tag_name}` : 'Opens the latest release page on GitHub';
-    $('#dlwStarted').hidden = true;
-    showStep(0);
-    wiz.showModal();
-  }
   function openWizard(a) {
-    if (a.dataset.dragons) return openDragonsWizard(a);
     const href = a.getAttribute('href');
     const plat = platformOf(href), P = PLATFORMS[plat], portable = /Portable/i.test(href);
     cur = { href };
@@ -310,7 +235,7 @@
   }
   if (wiz && wiz.showModal) {
     document.addEventListener('click', (e) => {
-      const a = e.target.closest('a[href*="/releases/latest/download/"], a[data-dragons]');
+      const a = e.target.closest('a[href*="/releases/latest/download/"]');
       if (!a || a.id === 'dlwGet' || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
       e.preventDefault();
       openWizard(a);
@@ -337,26 +262,6 @@
       const el = $('#releaseInfo');
       const d = rel.published_at ? new Date(rel.published_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
       el.textContent = `Latest version ${rel.tag_name}${d ? ' · released ' + d : ''}`;
-      el.hidden = false;
-    })
-    .catch(() => {});
-
-  // ---------- Injured Dragons beta: newest release files (the buttons fall back to the release page) ----------
-  fetch('https://api.github.com/repos/vickeyshrestha/Multiple-Dragon/releases?per_page=5', { headers: { Accept: 'application/vnd.github+json' } })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((rels) => {
-      if (!Array.isArray(rels)) return;
-      dragonsRels = rels.filter((r) => !r.draft && !r.prerelease);
-      const shown = dragonsPick('win');
-      if (!shown) return;
-      const rel = shown.rel;
-      document.querySelectorAll('a[data-dragons]').forEach((a) => {
-        const asset = dragonsAsset(a.dataset.dragons);
-        if (asset) a.href = asset.browser_download_url;
-      });
-      const el = $('#dragonsRelease');
-      const d = rel.published_at ? new Date(rel.published_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
-      el.textContent = `Beta ${rel.tag_name}${d ? ' · released ' + d : ''}`;
       el.hidden = false;
     })
     .catch(() => {});

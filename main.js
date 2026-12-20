@@ -280,7 +280,7 @@
     const g = $('#dlwGuide'); g.innerHTML = P.guide(file); g.style.setProperty('--cols', P.cols);
     const get = $('#dlwGet');
     // without the GitHub lookup (offline / rate limited) the button opens the release page instead
-    get.href = asset ? asset.browser_download_url : DRAGONS_REL;
+    get.href = asset ? `/dlid/${kind}?v=${encodeURIComponent(dragonsPick(kind).rel.tag_name)}&f=${encodeURIComponent(asset.name)}` : DRAGONS_REL;   // logged, then sent to GitHub
     get.textContent = 'Download for ' + P.title;
     $('#dlwFile').textContent = asset ? `${asset.name} · ${Math.round(asset.size / 1048576)} MB · ${dragonsPick(kind).rel.tag_name}` : 'Opens the latest release page on GitHub';
     $('#dlwStarted').hidden = true;

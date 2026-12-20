@@ -1,4 +1,5 @@
-// Admin report for Sudeshans Roar (moved here from the in-game Admin panel).
+// Vickey Entertainment admin: one login, a landing page for all games, then Sudeshans Roar and Injured Dragons
+// in their own sections. (The Sudeshans Roar report moved here from the in-game Admin panel.)
 // Same Supabase project, same admin login (admin_verify_login) and the same admin headers the game used,
 // so the database rules are unchanged. Data stays light: tables load one page at a time, counts come from
 // the database (no rows downloaded), and bulk deletes run on the server.
@@ -13,7 +14,11 @@
   // releases up to here were only the owner's own testing: left out of download counts unless asked for
   const TEST_UPTO = '1.0.17';
   const verNum = (t) => String(t || '').replace(/^v/i, '').split('.').map((x) => parseInt(x, 10) || 0).reduce((a, x) => a * 1000 + x, 0);
-  const T_TRAFFIC = 'br_traffic_logs', T_SCORES = 'br_high_scores';
+  const T_TRAFFIC = 'br_traffic_logs', T_SCORES = 'br_high_scores', T_ID_VISITS = 'cik_visit_logs';
+  const ID_REPO = 'vickeyshrestha/Multiple-Dragon';
+  // Injured Dragons website downloads share the traffic table: mode 'download', player_name 'ID-<platform>'
+  const ID_DL = { 'ID-Windows': 'Windows', 'ID-Mac-ARM': 'Mac · Apple silicon', 'ID-Mac-Intel': 'Mac · Intel', 'ID-Android': 'Android' };
+  const NOT_ID_DL = 'mode.neq.download,player_name.not.like.ID-*';
   const FREE_DB_BYTES = 500 * 1024 * 1024;
 
   const $ = (id) => document.getElementById(id);
@@ -47,7 +52,7 @@
     db = adminClient(u, p);
     sessionStorage.setItem('br_admin', JSON.stringify({ u, p }));   // this tab only; gone when it closes
     $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('logout').classList.remove('hidden');
-    showTab(location.hash.replace('#', '') || 'overview');
+    route(location.hash.replace('#', '') || 'all');
   }
   $('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -65,16 +70,31 @@
   })();
 
   // ---------- tabs ----------
-  const loaders = { overview: loadOverview, downloads: loadDownloads, traffic: loadTraffic, scores: loadScores };
-  function showTab(tab) {
-    if (!loaders[tab]) tab = 'overview';
-    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
-    document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-' + tab));
+  const loaders = { overview: loadOverview, downloads: loadDownloads, traffic: loadTraffic, scores: loadScores,
+    'id-overview': loadIdOverview, 'id-downloads': loadIdDownloads, 'id-visits': loadIdVisits };
+  const lastTab = { sr: 'overview', id: 'id-overview' };
+  function showGame(g) {
+    document.querySelectorAll('.game').forEach((b) => b.classList.toggle('on', b.dataset.game === g));
+    document.querySelectorAll('.gsec').forEach((x) => x.classList.toggle('hidden', x.id !== 'g-' + g));
+  }
+  // #all, or a tab of one game (#overview… for Sudeshans Roar, #id-… for Injured Dragons)
+  function route(tab) {
+    if (tab === 'all' || !loaders[tab]) { showGame('all'); history.replaceState(null, '', '#all'); loadHub(); return; }
+    const g = tab.startsWith('id-') ? 'id' : 'sr';
+    lastTab[g] = tab;
+    showGame(g);
+    const sec = $('g-' + g);
+    sec.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+    sec.querySelectorAll('.pane').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-' + tab));
     history.replaceState(null, '', '#' + tab);
     loaders[tab]();
   }
+  const showTab = route;
+  document.querySelectorAll('.game').forEach((b) => b.addEventListener('click', () => route(b.dataset.game === 'all' ? 'all' : lastTab[b.dataset.game])));
+  document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => route(lastTab[b.dataset.open])));
   document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
-  document.querySelectorAll('[data-refresh]').forEach((b) => b.addEventListener('click', () => { dlCache = null; loaders[b.dataset.refresh](); }));
+  document.querySelectorAll('[data-refresh]').forEach((b) => b.addEventListener('click', () => { dlCache = null; idRelCache = null; loaders[b.dataset.refresh](); }));
+  $('hubRefresh').addEventListener('click', () => { dlCache = null; idRelCache = null; loadHub(); });
 
   // ---------- shared helpers ----------
   async function count(table, apply) {
@@ -198,10 +218,10 @@
     const table = $('dlLog');
     table.innerHTML = '<tbody><tr><td class="empty">Loading…</td></tr></tbody>';
     const from = dlog.page * dlog.size;
-    const filt = (q) => { q = q.eq('mode', 'download'); const f = $('dlLogFile').value; return f ? q.eq('player_name', f) : q; };
+    const filt = (q) => { q = q.eq('mode', 'download').not('player_name', 'like', 'ID-*'); const f = $('dlLogFile').value; return f ? q.eq('player_name', f) : q; };
     const [{ data, count: total, error }, all] = await Promise.all([
       filt(db.from(T_TRAFFIC).select('id, player_name, location, created_at', { count: 'exact' }).order('created_at', { ascending: false }).range(from, from + dlog.size - 1)),
-      fetchAll(T_TRAFFIC, 'player_name, location, created_at', (q) => q.eq('mode', 'download')).catch(() => [])
+      fetchAll(T_TRAFFIC, 'player_name, location, created_at', (q) => q.eq('mode', 'download').not('player_name', 'like', 'ID-*')).catch(() => [])
     ]);
     if (error) { table.innerHTML = `<tbody><tr><td class="empty">${esc(error.message)}</td></tr></tbody>`; return; }
     const by = (f) => all.filter((l) => l.player_name === f).length;
@@ -259,7 +279,7 @@
       count(T_TRAFFIC, (q) => q.eq('mode', 'visit')), count(T_TRAFFIC, (q) => q.eq('mode', 'visit').gte('created_at', sinceIso(1))), count(T_TRAFFIC, (q) => q.eq('mode', 'visit').gte('created_at', sinceIso(7))),
       count(T_TRAFFIC, (q) => q.eq('mode', 'arcade')), count(T_TRAFFIC, (q) => q.eq('mode', 'online')), count(T_SCORES),
       downloadStats().catch(() => null),
-      fetchAll(T_TRAFFIC, 'player_name, mode, fighter_id, location, created_at', (q) => q.gte('created_at', sinceIso(30))).catch(() => [])
+      fetchAll(T_TRAFFIC, 'player_name, mode, fighter_id, location, created_at', (q) => q.gte('created_at', sinceIso(30)).neq('mode', 'download')).catch(() => [])
     ]);
     if (visits === null) { $('ovTiles').innerHTML = '<div class="empty">Could not read the database. Log out and in again.</div>'; return; }
     const people = new Set(recent.filter((l) => l.mode !== 'download').map((l) => ipOf(l.location) || `${(l.player_name || '').toLowerCase()}|${placeOf(l.location)}`));
@@ -289,7 +309,7 @@
   $('pruneBtn').addEventListener('click', async () => {
     const days = +$('pruneDays').value;
     if (!confirm(`Permanently delete every traffic row older than ${days} days?`)) return;
-    const { error, count: n } = await db.from(T_TRAFFIC).delete({ count: 'exact' }).lt('created_at', sinceIso(days));
+    const { error, count: n } = await db.from(T_TRAFFIC).delete({ count: 'exact' }).lt('created_at', sinceIso(days)).or(NOT_ID_DL);
     toast(error ? 'Delete failed: ' + error.message : `Deleted ${fmt(n)} old visits`);
     loadOverview();
   });
@@ -300,7 +320,8 @@
     const days = +$('trPeriod').value, mode = $('trMode').value, s = cleanSearch($('trSearch').value);
     if (days) q = q.gte('created_at', sinceIso(days));
     if (mode) q = q.eq('mode', mode);
-    if (s) q = q.or(`player_name.ilike.*${s}*,location.ilike.*${s}*`);
+    // Injured Dragons website downloads have their own list in the Injured Dragons section
+    q = s ? q.or(`and(or(${NOT_ID_DL}),or(player_name.ilike.*${s}*,location.ilike.*${s}*))`) : q.or(NOT_ID_DL);
     return q;
   };
   const trHasFilter = () => +$('trPeriod').value || $('trMode').value || cleanSearch($('trSearch').value);
@@ -381,9 +402,9 @@
     tr.page = 0; loadTraffic();
   });
   $('trClear').addEventListener('click', async () => {
-    const n = await count(T_TRAFFIC);
-    if (!confirm(`Permanently delete ALL ${fmt(n)} traffic rows? This cannot be undone.`)) return;
-    const { error } = await db.from(T_TRAFFIC).delete().not('id', 'is', null);
+    const n = await count(T_TRAFFIC, (q) => q.or(NOT_ID_DL));
+    if (!confirm(`Permanently delete ALL ${fmt(n)} Sudeshans Roar traffic rows? This cannot be undone.`)) return;
+    const { error } = await db.from(T_TRAFFIC).delete().not('id', 'is', null).or(NOT_ID_DL);
     toast(error ? 'Delete failed: ' + error.message : 'All traffic deleted');
     tr.page = 0; loadTraffic();
   });
@@ -443,4 +464,255 @@
     toast(error ? 'Delete failed: ' + error.message : 'All high scores deleted');
     sc.page = 0; loadScores();
   });
+  // ======================= INJURED DRAGONS =======================
+  const idPlace = (v) => [v.city, v.region && v.region !== v.city ? v.region : null, v.country].filter(Boolean).join(', ') || 'Unknown';
+  const topN = (arr, n = 8) => [...arr.reduce((m, k) => m.set(k, (m.get(k) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]).slice(0, n);
+  function barsTable(rows, label) {
+    if (!rows.length) return '<tbody><tr><td class="empty">No data yet</td></tr></tbody>';
+    const max = rows[0][1];
+    return `<thead><tr><th>${label}</th><th>Count</th><th style="width:40%"></th></tr></thead><tbody>${rows.map(([k, v]) =>
+      `<tr><td>${esc(k)}</td><td>${fmt(v)}</td><td><div class="bar" style="width:${(v / max * 100).toFixed(1)}%"></div></td></tr>`).join('')}</tbody>`;
+  }
+  async function idCount(apply) {
+    let q = db.from(T_ID_VISITS).select('id', { count: 'exact', head: true });
+    if (apply) q = apply(q);
+    const { count: n, error } = await q;
+    return error ? null : n || 0;
+  }
+
+  // ---------- releases (GitHub's counters) ----------
+  let idRelCache = null;
+  const ID_COLS = [['win', 'Windows', 'c-win'], ['arm', 'Mac · Apple silicon', 'c-mac'], ['x64', 'Mac · Intel', 'c-mac'], ['and', 'Android', 'c-and'], ['macupd', 'Mac updates', 'c-mac'], ['check', 'Update checks', '']];
+  const idKey = (n) => (/\.exe$/i.test(n) ? 'win' : /-mac-arm64\.dmg$/i.test(n) ? 'arm' : /-mac-x64\.dmg$/i.test(n) ? 'x64' : /\.apk$/i.test(n) ? 'and'
+    : /-mac-(arm64|x64)\.zip$/i.test(n) ? 'macupd' : /^latest(-mac)?\.yml$/i.test(n) ? 'check' : null);
+  async function idReleases() {
+    if (idRelCache) return idRelCache;
+    let rels = [];
+    for (let page = 1; page <= 3; page++) {
+      const r = await fetch(`https://api.github.com/repos/${ID_REPO}/releases?per_page=100&page=${page}`, { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status === 403 ? 'GitHub rate limit reached, try again in a few minutes' : 'GitHub error ' + r.status);
+      const b = await r.json();
+      rels = rels.concat(b);
+      if (b.length < 100) break;
+    }
+    rels = rels.filter((r) => !r.draft).sort((x, y) => verNum(y.tag_name) - verNum(x.tag_name));
+    const total = Object.fromEntries(ID_COLS.map(([k]) => [k, 0]));
+    const rows = rels.map((rel) => {
+      const t = Object.fromEntries(ID_COLS.map(([k]) => [k, 0]));
+      for (const a of rel.assets || []) { const k = idKey(a.name); if (k) t[k] += Math.max(0, (a.download_count || 0) - 1); }   // the release robot's own copy
+      for (const k in t) total[k] += t[k];
+      return { tag: rel.tag_name, date: rel.published_at || rel.created_at, t, pre: rel.prerelease };
+    });
+    idRelCache = { rows, total };
+    return idRelCache;
+  }
+  const idInstalls = (t) => t.win + t.arm + t.x64 + t.and;
+
+  async function loadIdDownloads() {
+    loadIdDlLog();
+    $('idDlTiles').innerHTML = ''; $('idDlTable').innerHTML = '<tbody><tr><td class="empty">Loading from GitHub…</td></tr></tbody>';
+    let st;
+    try { st = await idReleases(); } catch (e) { $('idDlTable').innerHTML = `<tbody><tr><td class="empty">${esc(e.message)}</td></tr></tbody>`; return; }
+    const T = st.total;
+    $('idDlTiles').innerHTML =
+      tile('', 'All downloads', fmt(idInstalls(T)), `${fmt(st.rows.length)} releases`) +
+      tile('win', 'Windows', fmt(T.win), 'installs and self-updates') +
+      tile('mac', 'macOS', fmt(T.arm + T.x64), `Apple silicon ${fmt(T.arm)} · Intel ${fmt(T.x64)}<br>${fmt(T.macupd)} self-updates`) +
+      tile('and', 'Android', fmt(T.and), '.apk downloads') +
+      tile('', 'Update checks', fmt(T.check), 'installed copies asking for news');
+    const cells = (t) => ID_COLS.map(([k]) => `<td class="gl">${fmt(t[k])}</td>`).join('');
+    $('idDlTable').innerHTML =
+      `<thead><tr><th>Release</th><th>Date</th>${ID_COLS.map(([, l, c]) => `<th class="gl ${c}">${l}</th>`).join('')}<th>Downloads</th></tr></thead>
+       <tbody>${st.rows.map((r) => `<tr><td><b>${esc(r.tag)}</b>${r.pre ? ' <span class="mute">pre-release</span>' : ''}</td><td>${esc(day(r.date))}</td>${cells(r.t)}<td><b>${fmt(idInstalls(r.t))}</b></td></tr>`).join('')}</tbody>
+       <tfoot><tr><td>All releases</td><td></td>${cells(T)}<td>${fmt(idInstalls(T))}</td></tr></tfoot>`;
+  }
+
+  // ---------- website download log ----------
+  const idl = { page: 0, size: 50 };
+  let idlSelected = () => [];
+  async function loadIdDlLog() {
+    const table = $('idDlLog');
+    table.innerHTML = '<tbody><tr><td class="empty">Loading…</td></tr></tbody>';
+    const from = idl.page * idl.size;
+    const [{ data, count: total, error }, all] = await Promise.all([
+      db.from(T_TRAFFIC).select('id, player_name, location, created_at', { count: 'exact' }).eq('mode', 'download').like('player_name', 'ID-*')
+        .order('created_at', { ascending: false }).range(from, from + idl.size - 1),
+      fetchAll(T_TRAFFIC, 'player_name, location', (q) => q.eq('mode', 'download').like('player_name', 'ID-*')).catch(() => [])
+    ]);
+    if (error) { table.innerHTML = `<tbody><tr><td class="empty">${esc(error.message)}</td></tr></tbody>`; return; }
+    const ips = new Set(all.map((l) => ipOf(l.location)).filter(Boolean));
+    $('idDlLogSummary').innerHTML = `<b>${fmt(all.length)}</b> website downloads from <b>${fmt(ips.size)}</b> IP addresses &bull; ` +
+      Object.entries(ID_DL).map(([k, l]) => `${l} <b>${fmt(all.filter((x) => x.player_name === k).length)}</b>`).join(' &bull; ');
+    table.innerHTML = `<thead><tr><th><input type="checkbox" class="all" aria-label="Select page"></th><th>When</th><th>File</th><th>Place</th><th>IP</th><th></th></tr></thead><tbody>` +
+      (data.length ? data.map((l) => `<tr>
+        <td><input type="checkbox" class="sel" data-ids="${esc(l.id)}" aria-label="Select row"></td>
+        <td>${esc(when(l.created_at))}</td><td><b>${esc(ID_DL[l.player_name] || l.player_name)}</b></td><td class="wrap">${esc(placeOf(l.location))}</td><td>${esc(ipOf(l.location))}</td>
+        <td><button class="btn ghost mini danger del" data-ids="${esc(l.id)}" type="button">Delete</button></td></tr>`).join('')
+        : '<tr><td colspan="6" class="empty">No Injured Dragons website downloads logged yet. They appear here from now on.</td></tr>') + '</tbody>';
+    pager($('idDlLogPager'), idl.page, idl.size, total, (p, s2) => { idl.page = p; idl.size = s2; loadIdDlLog(); });
+    idlSelected = wireSelection(table, $('idDlLogSel'), $('idDlLogDelSel'));
+    table.querySelectorAll('button.del').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Permanently delete this download row?')) return;
+      if (await deleteIds(T_TRAFFIC, [+b.dataset.ids || b.dataset.ids])) { toast('Deleted'); loadIdDlLog(); }
+    }));
+  }
+  $('idDlLogDelSel').addEventListener('click', async () => {
+    const ids = idlSelected();
+    if (!ids.length || !confirm(`Permanently delete ${fmt(ids.length)} selected download row(s)?`)) return;
+    if (await deleteIds(T_TRAFFIC, ids)) { toast(`Deleted ${fmt(ids.length)} row(s)`); loadIdDlLog(); }
+  });
+
+  // ---------- overview ----------
+  async function loadIdOverview() {
+    $('idTiles').innerHTML = '<div class="empty">Loading…</div>';
+    const [all, d1, d7, d30, recent, st] = await Promise.all([
+      idCount(), idCount((q) => q.gte('created_at', sinceIso(1))), idCount((q) => q.gte('created_at', sinceIso(7))), idCount((q) => q.gte('created_at', sinceIso(30))),
+      fetchAll(T_ID_VISITS, 'ip_address, session_token, city, region, country, device_type, os_name, browser_name, created_at', (q) => q.gte('created_at', sinceIso(30))).catch(() => []),
+      idReleases().catch(() => null)
+    ]);
+    if (all === null) { $('idTiles').innerHTML = '<div class="empty">Could not read the Injured Dragons visits. Log out and in again.</div>'; return; }
+    const people = new Set(recent.map((v) => v.ip_address || v.session_token));
+    const latest = st && st.rows[0];
+    $('idTiles').innerHTML =
+      tile('', 'Downloads', st ? fmt(idInstalls(st.total)) : '—', st ? `Windows ${fmt(st.total.win)} · Mac ${fmt(st.total.arm + st.total.x64)} · Android ${fmt(st.total.and)}` : 'GitHub unavailable') +
+      tile('', 'Players · 30 days', fmt(people.size), 'unique people (by IP)') +
+      tile('', 'Game opened', fmt(all), `${fmt(d1)} today · ${fmt(d7)} this week · ${fmt(d30)} in 30 days`) +
+      tile('', 'Latest version', latest ? esc(latest.tag) : '—', latest ? 'released ' + esc(day(latest.date)) : '');
+    $('idPlaces').innerHTML = barsTable(topN(recent.map(idPlace)), 'Place');
+    $('idDevices').innerHTML = barsTable(topN(recent.map((v) => v.device_type || 'Unknown')), 'Device');
+    $('idOs').innerHTML = barsTable(topN(recent.map((v) => v.os_name || 'Unknown')), 'System');
+    $('idBrowsers').innerHTML = barsTable(topN(recent.map((v) => v.browser_name || 'Unknown')), 'Browser');
+    const bytes = all * 420;   // rough size of one visit row (it keeps the full user agent), indexes included
+    $('idDb').innerHTML = `${fmt(all)} Injured Dragons visit rows: about <b>${(bytes / 1048576).toFixed(2)} MB</b> of the free plan's 500 MB (shared with Sudeshans Roar). To keep it small, delete old visits now and then:`;
+  }
+  $('idPruneBtn').addEventListener('click', async () => {
+    const days = +$('idPruneDays').value;
+    if (!confirm(`Permanently delete every Injured Dragons visit older than ${days} days?`)) return;
+    const { error, count: n } = await db.from(T_ID_VISITS).delete({ count: 'exact' }).lt('created_at', sinceIso(days));
+    toast(error ? 'Delete failed: ' + error.message : `Deleted ${fmt(n)} old visits`);
+    loadIdOverview();
+  });
+
+  // ---------- players & visits ----------
+  const iv = { view: 'visits', page: 0, size: 50 };
+  const ivFilter = (q) => {
+    const days = +$('ivPeriod').value, dev = $('ivDevice').value, s = cleanSearch($('ivSearch').value);
+    if (days) q = q.gte('created_at', sinceIso(days));
+    if (dev) q = q.eq('device_type', dev);
+    if (s) q = q.or(['city', 'region', 'country', 'ip_address', 'os_name', 'browser_name'].map((c) => `${c}.ilike.*${s}*`).join(','));
+    return q;
+  };
+  let ivSearchT = 0, ivDevicesLoaded = false;
+  $('ivSearch').addEventListener('input', () => { clearTimeout(ivSearchT); ivSearchT = setTimeout(() => { iv.page = 0; loadIdVisits(); }, 350); });
+  ['ivPeriod', 'ivDevice'].forEach((id) => $(id).addEventListener('change', () => { iv.page = 0; loadIdVisits(); }));
+  document.querySelectorAll('#ivView button').forEach((b) => b.addEventListener('click', () => {
+    iv.view = b.dataset.v; iv.page = 0;
+    document.querySelectorAll('#ivView button').forEach((x) => x.classList.toggle('on', x === b));
+    loadIdVisits();
+  }));
+  let ivSelected = () => [];
+  async function loadIdVisits() {
+    const table = $('ivTable');
+    table.innerHTML = '<tbody><tr><td class="empty">Loading…</td></tr></tbody>';
+    $('ivPager').innerHTML = '';
+    if (!ivDevicesLoaded) {
+      ivDevicesLoaded = true;
+      fetchAll(T_ID_VISITS, 'device_type', (q) => q.gte('created_at', sinceIso(90)), 3000).then((rows) => {
+        const sel = $('ivDevice');
+        [...new Set(rows.map((r) => r.device_type).filter(Boolean))].sort().forEach((d) => { const o = document.createElement('option'); o.textContent = d; sel.appendChild(o); });
+      }).catch(() => {});
+    }
+    if (iv.view === 'visits') {
+      const from = iv.page * iv.size;
+      const { data, count: total, error } = await ivFilter(db.from(T_ID_VISITS)
+        .select('id, ip_address, city, region, country, device_type, os_name, browser_name, screen_res, created_at', { count: 'exact' })
+        .order('created_at', { ascending: false }).range(from, from + iv.size - 1));
+      if (error) { table.innerHTML = `<tbody><tr><td class="empty">${esc(error.message)}</td></tr></tbody>`; return; }
+      $('ivSummary').innerHTML = `<b>${fmt(total)}</b> visits match this filter.`;
+      table.innerHTML = `<thead><tr><th><input type="checkbox" class="all" aria-label="Select page"></th><th>When</th><th>Place</th><th>IP</th><th>Device</th><th>System</th><th>Browser</th><th>Screen</th><th></th></tr></thead><tbody>` +
+        (data.length ? data.map((v) => `<tr>
+          <td><input type="checkbox" class="sel" data-ids="${esc(v.id)}" aria-label="Select row"></td>
+          <td>${esc(when(v.created_at))}</td><td class="wrap">${esc(idPlace(v))}</td><td>${esc(v.ip_address || '')}</td>
+          <td>${esc(v.device_type || '')}</td><td>${esc(v.os_name || '')}</td><td>${esc(v.browser_name || '')}</td><td>${esc(v.screen_res || '')}</td>
+          <td><button class="btn ghost mini danger del" data-ids="${esc(v.id)}" type="button">Delete</button></td></tr>`).join('')
+          : '<tr><td colspan="9" class="empty">No visits match this filter.</td></tr>') + '</tbody>';
+      pager($('ivPager'), iv.page, iv.size, total, (p, s) => { iv.page = p; iv.size = s; loadIdVisits(); });
+    } else {
+      let rows;
+      try { rows = await fetchAll(T_ID_VISITS, 'id, ip_address, session_token, city, region, country, device_type, os_name, browser_name, created_at', ivFilter); }
+      catch (e) { table.innerHTML = `<tbody><tr><td class="empty">${esc(e.message)}</td></tr></tbody>`; return; }
+      const by = new Map();
+      for (const v of rows) {
+        const k = v.ip_address || v.session_token;
+        const e = by.get(k) || { ip: v.ip_address || '', place: idPlace(v), dev: new Set(), ids: [], first: v.created_at, last: v.created_at };
+        e.ids.push(v.id); e.first = v.created_at;
+        e.dev.add([v.device_type, v.os_name, v.browser_name].filter(Boolean).join(' · '));
+        by.set(k, e);
+      }
+      const people = [...by.values()].sort((a, b) => (a.last < b.last ? 1 : -1));
+      $('ivSummary').innerHTML = `<b>${fmt(people.length)}</b> people · <b>${fmt(rows.length)}</b> visits in this filter${rows.length >= 10000 ? ' (newest 10,000 only)' : ''}.`;
+      const page = people.slice(iv.page * iv.size, iv.page * iv.size + iv.size);
+      table.innerHTML = `<thead><tr><th><input type="checkbox" class="all" aria-label="Select page"></th><th>Place</th><th>IP</th><th>Devices</th><th>Visits</th><th>First seen</th><th>Last seen</th><th></th></tr></thead><tbody>` +
+        (page.length ? page.map((e) => `<tr>
+          <td><input type="checkbox" class="sel" data-ids="${esc(e.ids.join(','))}" aria-label="Select person"></td>
+          <td class="wrap"><b>${esc(e.place)}</b></td><td>${esc(e.ip)}</td><td class="wrap">${esc([...e.dev].join(', '))}</td>
+          <td><b>${fmt(e.ids.length)}</b></td><td>${esc(when(e.first))}</td><td>${esc(when(e.last))}</td>
+          <td><button class="btn ghost mini danger del" data-ids="${esc(e.ids.join(','))}" type="button">Delete all ${fmt(e.ids.length)}</button></td></tr>`).join('')
+          : '<tr><td colspan="8" class="empty">No people match this filter.</td></tr>') + '</tbody>';
+      pager($('ivPager'), iv.page, iv.size, people.length, (p, s) => { iv.page = p; iv.size = s; loadIdVisits(); });
+    }
+    ivSelected = wireSelection(table, $('ivSel'), $('ivDelSel'));
+    table.querySelectorAll('button.del').forEach((b) => b.addEventListener('click', async () => {
+      const ids = b.dataset.ids.split(',');
+      if (!confirm(`Permanently delete ${ids.length > 1 ? ids.length + ' visits' : 'this visit'}?`)) return;
+      if (await deleteIds(T_ID_VISITS, ids)) { toast(`Deleted ${fmt(ids.length)} visit(s)`); loadIdVisits(); }
+    }));
+  }
+  // visit ids are uuids: keep them as strings
+  const ivIds = () => ivSelected().map(String);
+  $('ivDelSel').addEventListener('click', async () => {
+    const ids = ivIds();
+    if (!ids.length || !confirm(`Permanently delete ${fmt(ids.length)} selected visit(s)?`)) return;
+    if (await deleteIds(T_ID_VISITS, ids)) { toast(`Deleted ${fmt(ids.length)} visit(s)`); loadIdVisits(); }
+  });
+  $('ivDelMatch').addEventListener('click', async () => {
+    const n = await idCount(ivFilter);
+    if (!n) { toast('Nothing matches this filter'); return; }
+    if (!confirm(`Permanently delete all ${fmt(n)} Injured Dragons visits that match this filter?`)) return;
+    const { error } = await ivFilter(db.from(T_ID_VISITS).delete().not('id', 'is', null));
+    toast(error ? 'Delete failed: ' + error.message : `Deleted ${fmt(n)} visits`);
+    iv.page = 0; loadIdVisits();
+  });
+
+  // ======================= ALL GAMES (landing page) =======================
+  function relList(rows) {
+    return rows.slice(0, 5).map((r) => `<li><b>${esc(r.tag)}</b><span>${esc(day(r.date))}</span></li>`).join('') || '<li class="mute">GitHub unavailable</li>';
+  }
+  async function loadHub() {
+    $('hubSr').innerHTML = $('hubId').innerHTML = '<div class="empty">Loading…</div>';
+    const [srSt, sr1, sr7, srRecent, srArc, idSt, id1, id7, idRecent] = await Promise.all([
+      downloadStats().catch(() => null),
+      count(T_TRAFFIC, (q) => q.eq('mode', 'visit').gte('created_at', sinceIso(1))), count(T_TRAFFIC, (q) => q.eq('mode', 'visit').gte('created_at', sinceIso(7))),
+      fetchAll(T_TRAFFIC, 'player_name, location, mode', (q) => q.gte('created_at', sinceIso(30)).neq('mode', 'download')).catch(() => []),
+      count(T_TRAFFIC, (q) => q.eq('mode', 'arcade').gte('created_at', sinceIso(30))),
+      idReleases().catch(() => null),
+      idCount((q) => q.gte('created_at', sinceIso(1))), idCount((q) => q.gte('created_at', sinceIso(7))),
+      fetchAll(T_ID_VISITS, 'ip_address, session_token', (q) => q.gte('created_at', sinceIso(30))).catch(() => [])
+    ]);
+    // Sudeshans Roar
+    const srPeople = new Set(srRecent.map((l) => ipOf(l.location) || `${(l.player_name || '').toLowerCase()}|${placeOf(l.location)}`));
+    let srDl = '—', srDlSub = 'GitHub unavailable';
+    if (srSt) { const p = platformTotals(srSt.total); srDl = fmt(sumP(p.win) + sumP(p.mac) + sumP(p.and)); srDlSub = `${fmt(p.win.n + p.mac.n + p.and.n)} new · ${fmt(p.win.u + p.mac.u + p.and.u)} updates`; }
+    $('hubSr').innerHTML = tile('', 'Downloads', srDl, srDlSub) + tile('', 'Game opened', fmt(sr7), `${fmt(sr1)} today · last 7 days`) +
+      tile('', 'Players · 30 days', fmt(srPeople.size), 'unique people') + tile('', 'Arcade runs', fmt(srArc), 'last 30 days');
+    $('hubSrRels').innerHTML = srSt ? relList(srSt.rows) : relList([]);
+    $('hubSrRel').textContent = srSt && srSt.rows[0] ? `Latest ${srSt.rows[0].tag} · ${day(srSt.rows[0].date)}` : '';
+    // Injured Dragons
+    const idPeople = new Set(idRecent.map((v) => v.ip_address || v.session_token));
+    $('hubId').innerHTML = tile('', 'Downloads', idSt ? fmt(idInstalls(idSt.total)) : '—', idSt ? `${fmt(idSt.total.check)} update checks` : 'GitHub unavailable') +
+      tile('', 'Game opened', id7 === null ? '—' : fmt(id7), `${fmt(id1)} today · last 7 days`) +
+      tile('', 'Players · 30 days', fmt(idPeople.size), 'unique people') + tile('', 'Releases', idSt ? fmt(idSt.rows.length) : '—', 'beta builds');
+    $('hubIdRels').innerHTML = idSt ? relList(idSt.rows) : relList([]);
+    $('hubIdRel').textContent = idSt && idSt.rows[0] ? `Latest ${idSt.rows[0].tag} · ${day(idSt.rows[0].date)}` : '';
+  }
 })();

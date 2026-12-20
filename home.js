@@ -67,7 +67,7 @@
     $$('a[data-dl]').forEach((el) => {
       const p = pick(el.dataset.dl);
       if (!p) return;
-      el.href = p.a.browser_download_url;
+      el.href = `/dlid/${el.dataset.dl}?v=${encodeURIComponent(p.rel.tag_name)}&f=${encodeURIComponent(p.a.name)}`;   // logged, then sent to GitHub
       const sz = el.querySelector('small'); if (sz) sz.textContent = Math.round(p.a.size / 1048576) + ' MB';
     });
     const w = pick('win');

@@ -1,16 +1,21 @@
-# Sudeshans Roar: official website
+# Vickey Entertainment: website
 
-Static one-page site for **Sudeshans Roar: Breed of 2060 B.S.**, hosted on Cloudflare Pages.
+Static site for Vickey Entertainment and its games, hosted on Cloudflare Pages.
 
-- No build step, no framework, no server code: `index.html`, `styles.css`, `main.js`, `img/`.
-- Downloads link to the game repo's GitHub releases (`releases/latest/download/...`), so the
-  installers are served by GitHub and every button always gives the newest version.
-- Videos are YouTube embeds that load only when a visitor presses play.
+- `/`: the studio home (`index.html`, `home.css`, `home.js`; logo font Russo One, OFL, in `fonts/`).
+- `/sudeshans-roar/`: Sudeshans Roar (`styles.css`, `main.js`).
+- `/injured-dragons/`: Injured Dragons (uses the home styles).
+- `/admin/`: download and traffic stats. `functions/dl/`: logs a download, then sends it to the GitHub release.
+- No build step, no framework. Downloads come from each game's GitHub releases.
 
 ## Deploy
 
-Live at https://sudeshans-roar-official.pages.dev (Cloudflare Pages project `sudeshans-roar-official`).
+Live at https://vickey-entertainment.pages.dev (Cloudflare Pages project `vickey-entertainment`).
 
 ```
 node deploy.mjs
 ```
+
+The old address, https://sudeshans-roar-official.pages.dev, is a redirect-only build: every path goes to the
+same path on the new site. To redeploy it: `node deploy.mjs redirect`.
+

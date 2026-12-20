@@ -711,7 +711,7 @@
     const idPeople = new Set(idRecent.map((v) => v.ip_address || v.session_token));
     $('hubId').innerHTML = tile('', 'Downloads', idSt ? fmt(idInstalls(idSt.total)) : '—', idSt ? `${fmt(idSt.total.check)} update checks` : 'GitHub unavailable') +
       tile('', 'Game opened', id7 === null ? '—' : fmt(id7), `${fmt(id1)} today · last 7 days`) +
-      tile('', 'Players · 30 days', fmt(idPeople.size), 'unique people') + tile('', 'Releases', idSt ? fmt(idSt.rows.length) : '—', 'beta builds');
+      tile('', 'Players · 30 days', fmt(idPeople.size), 'unique people') + tile('', 'Releases', idSt ? fmt(idSt.rows.length) : '—', 'builds on GitHub');
     $('hubIdRels').innerHTML = idSt ? relList(idSt.rows) : relList([]);
     $('hubIdRel').textContent = idSt && idSt.rows[0] ? `Latest ${idSt.rows[0].tag} · ${day(idSt.rows[0].date)}` : '';
   }

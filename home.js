@@ -72,8 +72,8 @@
     });
     const w = pick('win');
     if (!w) return;
-    setRel('id', `Beta ${w.rel.tag_name} · ${day(w.rel.published_at)}`);
-    const n = $('#newsId'); if (n) n.textContent = `Beta ${w.rel.tag_name.replace(/^v/, '')} is out`;
+    setRel('id', `Latest version ${w.rel.tag_name} · ${day(w.rel.published_at)}`);
+    const n = $('#newsId'); if (n) n.textContent = `Version ${w.rel.tag_name.replace(/^v/, '')} is out`;
   });
 
   // ---------- copy buttons (product pages) ----------

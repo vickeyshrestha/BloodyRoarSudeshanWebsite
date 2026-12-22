@@ -7,7 +7,7 @@
   <title>Admin · Vickey Entertainment</title>
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/russo-one.woff2" crossorigin />
-  <link rel="stylesheet" href="/admin/admin.css?v=3" />
+  <link rel="stylesheet" href="/admin/admin.css?v=4" />
 </head>
 <body>
   <header class="top">
@@ -32,6 +32,7 @@
   <main id="app" class="app hidden">
     <nav class="games" aria-label="Game">
       <button class="game on" data-game="all" type="button"><span class="gi gi-all">&#9733;</span>All games</button>
+      <button class="game" data-game="web" type="button"><span class="gi gi-web">&#127760;</span>Website</button>
       <button class="game" data-game="sr" type="button"><img src="/img/favicon.png" alt="" width="26" height="26" />Sudeshans Roar</button>
       <button class="game" data-game="id" type="button"><img src="/img/dragons/dragons-logo.webp" alt="" width="26" height="26" />Injured Dragons</button>
     </nav>
@@ -41,6 +42,10 @@
       <div class="pane-head">
         <h2>All games</h2>
         <button class="btn ghost" id="hubRefresh" type="button">Refresh</button>
+      </div>
+      <div class="card hub-card web hub-wide">
+        <div class="hub-head"><span class="gi gi-web big">&#127760;</span><div><h3>Website</h3><p class="mute">vickey-entertainment.pages.dev</p></div><button class="btn gold" data-open="web" type="button">Open</button></div>
+        <div class="tiles" id="hubWeb"></div>
       </div>
       <div class="hub">
         <div class="card hub-card sr">
@@ -58,6 +63,123 @@
           <p class="links"><a href="/injured-dragons/" target="_blank" rel="noopener">Game page</a> · <a href="https://injured-dragons.pages.dev/" target="_blank" rel="noopener">Browser version</a> · <a href="https://github.com/vickeyshrestha/Multiple-Dragon/releases" target="_blank" rel="noopener">GitHub releases</a></p>
         </div>
       </div>
+    </section>
+
+    <!-- WEBSITE -->
+    <section id="g-web" class="gsec hidden">
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-tab="web-overview" type="button">Overview</button>
+      <button class="tab" data-tab="web-visitors" type="button">Visitors &amp; flow</button>
+      <button class="tab" data-tab="web-log" type="button">Visit log</button>
+    </nav>
+
+    <section id="tab-web-overview" class="pane">
+      <div class="pane-head">
+        <h2>Website overview</h2>
+        <div class="row-actions" style="margin:0">
+          <label class="inline">Period
+            <select id="wbPeriod">
+              <option value="1">Last 24 hours</option>
+              <option value="7">Last 7 days</option>
+              <option value="30" selected>Last 30 days</option>
+              <option value="90">Last 90 days</option>
+              <option value="0">All time</option>
+            </select>
+          </label>
+          <button class="btn ghost" data-refresh="web-overview" type="button">Refresh</button>
+        </div>
+      </div>
+      <div id="wbSetup" class="card setup hidden"></div>
+      <div id="wbTiles" class="tiles"></div>
+      <div class="grid2">
+        <div class="card"><h3>Top pages</h3><div class="tbl-wrap"><table id="wbPages" class="tbl"></table></div></div>
+        <div class="card"><h3>Top places</h3><div class="tbl-wrap"><table id="wbPlaces" class="tbl"></table></div></div>
+        <div class="card"><h3>Where visitors came from</h3><div class="tbl-wrap"><table id="wbRefs" class="tbl"></table></div></div>
+        <div class="card"><h3>Most clicked</h3><div class="tbl-wrap"><table id="wbClicks" class="tbl"></table></div></div>
+        <div class="card"><h3>Devices &amp; systems</h3><div class="tbl-wrap"><table id="wbDevices" class="tbl"></table></div></div>
+        <div class="card"><h3>Internet providers</h3><div class="tbl-wrap"><table id="wbIsps" class="tbl"></table></div></div>
+      </div>
+      <div class="card">
+        <h3>Visits per day</h3>
+        <div id="wbDays" class="days"></div>
+      </div>
+      <div class="card">
+        <h3>Database size</h3>
+        <p id="wbDb" class="mute"></p>
+        <div class="row-actions">
+          <label class="inline">Delete website visits older than
+            <select id="wbPruneDays">
+              <option value="30">30 days</option>
+              <option value="90" selected>90 days</option>
+              <option value="180">180 days</option>
+              <option value="365">1 year</option>
+            </select>
+          </label>
+          <button id="wbPruneBtn" class="btn red" type="button">Delete old visits</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-web-visitors" class="pane hidden">
+      <div class="pane-head">
+        <h2>Visitors &amp; flow</h2>
+        <button class="btn ghost" data-refresh="web-visitors" type="button">Refresh</button>
+      </div>
+      <div class="filters card">
+        <label>Period
+          <select id="wvPeriod">
+            <option value="1">Last 24 hours</option>
+            <option value="7" selected>Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+        </label>
+        <label class="grow">Search <input id="wvSearch" placeholder="City, region, postal code, country, IP or provider" /></label>
+      </div>
+      <div id="wvSummary" class="summary"></div>
+      <div class="card">
+        <div class="tbl-wrap"><table id="wvTable" class="tbl"></table></div>
+        <div class="pager" id="wvPager"></div>
+        <p class="note">One row per browser. Press <b>Flow</b> to see each visit step by step: the pages opened in order, how long each was looked at, and every button or link pressed. Locations come from the IP address (Cloudflare's data), so they are approximate: usually the right city or area, not a street address.</p>
+      </div>
+    </section>
+
+    <section id="tab-web-log" class="pane hidden">
+      <div class="pane-head">
+        <h2>Visit log</h2>
+        <button class="btn ghost" data-refresh="web-log" type="button">Refresh</button>
+      </div>
+      <div class="filters card">
+        <label>Period
+          <select id="wlPeriod">
+            <option value="1">Last 24 hours</option>
+            <option value="7">Last 7 days</option>
+            <option value="30" selected>Last 30 days</option>
+            <option value="90">Last 90 days</option>
+            <option value="0">All time</option>
+          </select>
+        </label>
+        <label>Type
+          <select id="wlEvent">
+            <option value="view" selected>Page views</option>
+            <option value="click">Clicks</option>
+            <option value="leave">Time on page</option>
+            <option value="">Everything</option>
+          </select>
+        </label>
+        <label class="grow">Search <input id="wlSearch" placeholder="Page, city, region, postal code, country, IP, provider or button" /></label>
+      </div>
+      <div id="wlSummary" class="summary"></div>
+      <div class="card">
+        <div class="bulk">
+          <span id="wlSel" class="mute">0 selected</span>
+          <button id="wlDelSel" class="btn red" type="button" disabled>Delete selected</button>
+          <button id="wlDelMatch" class="btn ghost" type="button">Delete everything shown by this filter</button>
+        </div>
+        <div class="tbl-wrap"><table id="wlTable" class="tbl"></table></div>
+        <div class="pager" id="wlPager"></div>
+      </div>
+    </section>
     </section>
 
     <!-- SUDESHANS ROAR -->
@@ -311,6 +433,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/admin/admin.js?v=7" defer></script>
+  <script src="/admin/admin.js?v=8" defer></script>
 </body>
 </html>

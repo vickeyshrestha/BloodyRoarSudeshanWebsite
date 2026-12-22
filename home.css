@@ -346,3 +346,4 @@ a { color: inherit; }
   .dlw-head, .dlw-body, .dlw-foot { padding-left: 16px; padding-right: 16px; }
   .dlw-dots { margin: 8px 16px 0; }
 }
+.copy .privacy { display: block; margin-top: 6px; font-size: 12px; color: #6f82b6; }

@@ -71,8 +71,9 @@
 
   // ---------- tabs ----------
   const loaders = { overview: loadOverview, downloads: loadDownloads, traffic: loadTraffic, scores: loadScores,
-    'id-overview': loadIdOverview, 'id-downloads': loadIdDownloads, 'id-visits': loadIdVisits };
-  const lastTab = { sr: 'overview', id: 'id-overview' };
+    'id-overview': loadIdOverview, 'id-downloads': loadIdDownloads, 'id-visits': loadIdVisits,
+    'web-overview': loadWebOverview, 'web-visitors': loadWebVisitors, 'web-log': loadWebLog };
+  const lastTab = { sr: 'overview', id: 'id-overview', web: 'web-overview' };
   function showGame(g) {
     document.querySelectorAll('.game').forEach((b) => b.classList.toggle('on', b.dataset.game === g));
     document.querySelectorAll('.gsec').forEach((x) => x.classList.toggle('hidden', x.id !== 'g-' + g));
@@ -80,7 +81,7 @@
   // #all, or a tab of one game (#overview… for Sudeshans Roar, #id-… for Injured Dragons)
   function route(tab) {
     if (tab === 'all' || !loaders[tab]) { showGame('all'); history.replaceState(null, '', '#all'); loadHub(); return; }
-    const g = tab.startsWith('id-') ? 'id' : 'sr';
+    const g = tab.startsWith('id-') ? 'id' : tab.startsWith('web-') ? 'web' : 'sr';
     lastTab[g] = tab;
     showGame(g);
     const sec = $('g-' + g);
@@ -689,6 +690,7 @@
     return rows.slice(0, 5).map((r) => `<li><b>${esc(r.tag)}</b><span>${esc(day(r.date))}</span></li>`).join('') || '<li class="mute">GitHub unavailable</li>';
   }
   async function loadHub() {
+    loadHubWeb();
     $('hubSr').innerHTML = $('hubId').innerHTML = '<div class="empty">Loading…</div>';
     const [srSt, sr1, sr7, srRecent, srArc, idSt, id1, id7, idRecent] = await Promise.all([
       downloadStats().catch(() => null),
@@ -714,5 +716,219 @@
       tile('', 'Players · 30 days', fmt(idPeople.size), 'unique people') + tile('', 'Releases', idSt ? fmt(idSt.rows.length) : '—', 'builds on GitHub');
     $('hubIdRels').innerHTML = idSt ? relList(idSt.rows) : relList([]);
     $('hubIdRel').textContent = idSt && idSt.rows[0] ? `Latest ${idSt.rows[0].tag} · ${day(idSt.rows[0].date)}` : '';
+  }
+  // ======================= WEBSITE (visits logged by /track.js and /hit into ve_site_visits) =======================
+  const T_WEB = 've_site_visits';
+  const WEB_GEO = 'ip, city, region, postal_code, country, country_code, latitude, longitude, timezone, isp';
+  const webPlace = (v) => [v.city, v.region && v.region !== v.city ? v.region : null, v.country].filter(Boolean).join(', ') || 'Unknown';
+  const webArea = (v) => [v.city, v.region && v.region !== v.city ? v.region : null, v.postal_code, v.country].filter(Boolean).join(', ') || 'Unknown';
+  const mapLink = (v) => (v.latitude != null && v.longitude != null
+    ? `<a href="https://www.openstreetmap.org/?mlat=${+v.latitude}&mlon=${+v.longitude}#map=12/${+v.latitude}/${+v.longitude}" target="_blank" rel="noopener">${(+v.latitude).toFixed(3)}, ${(+v.longitude).toFixed(3)}</a>` : '');
+  const PAGE_NAMES = { '/': 'Home', '/index.html': 'Home', '/sudeshans-roar/': 'Sudeshans Roar', '/injured-dragons/': 'Injured Dragons' };
+  const pageName = (p) => PAGE_NAMES[p] || p || '';
+  const dur = (sec) => (sec == null ? '' : sec < 60 ? `${sec}s` : sec < 3600 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${Math.floor(sec / 3600)}h ${Math.floor((sec % 3600) / 60)}m`);
+  const refHost = (r) => { if (!r) return '(typed in / bookmark)'; try { const h = new URL(r).hostname.replace(/^www\./, ''); return h === location.hostname ? null : h; } catch { return r.slice(0, 60); } };
+  const noTable = (err) => err && /does not exist|Could not find the table|PGRST205|42P01/i.test((err.message || '') + ' ' + (err.code || ''));
+  const SETUP_MSG = `<h3>One step left: create the visits table</h3>
+    <p>The website is ready to log visits, but the database table doesn't exist yet. In Supabase open <b>SQL Editor &rarr; New query</b>, paste everything from
+    <a href="https://github.com/vickeyshrestha/BloodyRoarSudeshanWebsite/blob/main/supabase/ve_site_visits.sql" target="_blank" rel="noopener">supabase/ve_site_visits.sql</a>
+    and press <b>Run</b>. Visits start appearing here right after.</p>`;
+  const webPeriod = (q, days) => (days ? q.gte('created_at', sinceIso(days)) : q);
+  async function webRows(cols, apply, cap = 20000) {
+    try { return { rows: await fetchAll(T_WEB, cols, apply, cap) }; } catch (e) { return { error: e }; }
+  }
+  function setupOr(el, err) {
+    if (noTable(err)) { el.innerHTML = SETUP_MSG; el.classList.remove('hidden'); return true; }
+    return false;
+  }
+
+  // ---------- overview ----------
+  async function loadWebOverview() {
+    const days = +$('wbPeriod').value;
+    $('wbSetup').classList.add('hidden');
+    $('wbTiles').innerHTML = '<div class="empty">Loading…</div>';
+    const { rows, error } = await webRows('event, visitor_id, session_id, view_id, step, path, referrer, label, seconds, city, region, country, device, os, browser, isp, created_at', (q) => webPeriod(q, days));
+    if (error) {
+      $('wbTiles').innerHTML = '';
+      if (!setupOr($('wbSetup'), error)) $('wbTiles').innerHTML = `<div class="empty">${esc(error.message)}</div>`;
+      return;
+    }
+    const views = rows.filter((r) => r.event === 'view');
+    const visitors = new Set(views.map((r) => r.visitor_id).filter(Boolean));
+    const sessions = new Map();
+    for (const v of views) if (v.session_id) sessions.set(v.session_id, (sessions.get(v.session_id) || 0) + 1);
+    const perView = new Map();
+    for (const r of rows) if (r.event === 'leave' && r.view_id) perView.set(r.view_id, (perView.get(r.view_id) || 0) + (r.seconds || 0));
+    const times = [...perView.values()];
+    const avg = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : null;
+    const bounce = sessions.size ? Math.round([...sessions.values()].filter((n) => n === 1).length / sessions.size * 100) : 0;
+    const live = new Set(rows.filter((r) => new Date(r.created_at) > Date.now() - 5 * 60000).map((r) => r.visitor_id)).size;
+    const label = days ? (days === 1 ? 'last 24 hours' : `last ${days} days`) : 'all time';
+    $('wbTiles').innerHTML =
+      tile('', 'Page views', fmt(views.length), label) +
+      tile('', 'Visitors', fmt(visitors.size), 'different browsers') +
+      tile('', 'Visits', fmt(sessions.size), `${sessions.size ? (views.length / sessions.size).toFixed(1) : 0} pages per visit`) +
+      tile('', 'Time on a page', avg == null ? '—' : dur(avg), 'average') +
+      tile('', 'Left after one page', `${bounce}%`, 'of visits') +
+      tile('', 'Right now', fmt(live), 'visitors in the last 5 minutes');
+    $('wbPages').innerHTML = barsTable(topN(views.map((r) => pageName(r.path)), 10), 'Page');
+    $('wbPlaces').innerHTML = barsTable(topN(views.map(webPlace), 10), 'Place');
+    $('wbRefs').innerHTML = barsTable(topN(views.filter((r) => !r.step || r.step === 1).map((r) => refHost(r.referrer)).filter(Boolean), 10), 'Came from');
+    $('wbClicks').innerHTML = barsTable(topN(rows.filter((r) => r.event === 'click' && r.label).map((r) => `${r.label} · ${pageName(r.path)}`), 10), 'Button or link');
+    $('wbDevices').innerHTML = barsTable(topN(views.map((r) => [r.device, r.os, r.browser].filter(Boolean).join(' · ') || 'Unknown'), 10), 'Device');
+    $('wbIsps').innerHTML = barsTable(topN(views.map((r) => r.isp || 'Unknown'), 10), 'Provider');
+    // visits per day (newest last), up to 60 days
+    const byDay = new Map();
+    for (const v of views) { const d = String(v.created_at).slice(0, 10); byDay.set(d, (byDay.get(d) || 0) + 1); }
+    const n = Math.min(days || 60, 60), list = [];
+    for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10); list.push([d, byDay.get(d) || 0]); }
+    const max = Math.max(1, ...list.map((x) => x[1]));
+    $('wbDays').innerHTML = list.map(([d, c]) => `<div class="day" title="${esc(day(d + 'T12:00:00'))}: ${fmt(c)} page views"><i style="height:${(c / max * 100).toFixed(1)}%"></i><span>${c || ''}</span></div>`).join('');
+    const total = await count(T_WEB);
+    $('wbDb').innerHTML = `${fmt(total)} website rows: about <b>${((total || 0) * 520 / 1048576).toFixed(2)} MB</b> of the free plan's 500 MB (shared with both games). To keep it small, delete old visits now and then:`;
+  }
+  $('wbPeriod').addEventListener('change', loadWebOverview);
+  $('wbPruneBtn').addEventListener('click', async () => {
+    const d = +$('wbPruneDays').value;
+    if (!confirm(`Permanently delete every website visit row older than ${d} days?`)) return;
+    const { error, count: n } = await db.from(T_WEB).delete({ count: 'exact' }).lt('created_at', sinceIso(d));
+    toast(error ? 'Delete failed: ' + error.message : `Deleted ${fmt(n)} old rows`);
+    loadWebOverview();
+  });
+
+  // ---------- visitors & flow ----------
+  const wv = { page: 0, size: 25, people: [] };
+  const geoSearch = (q, s) => (s ? q.or(['city', 'region', 'postal_code', 'country', 'ip', 'isp'].map((c) => `${c}.ilike.*${s}*`).join(',')) : q);
+  let wvSearchT = 0;
+  $('wvSearch').addEventListener('input', () => { clearTimeout(wvSearchT); wvSearchT = setTimeout(() => { wv.page = 0; loadWebVisitors(); }, 350); });
+  $('wvPeriod').addEventListener('change', () => { wv.page = 0; loadWebVisitors(); });
+  function flowHtml(p) {
+    const bySess = new Map();
+    for (const r of [...p.rows].reverse()) { const k = r.session_id || 'x'; if (!bySess.has(k)) bySess.set(k, []); bySess.get(k).push(r); }
+    const time = new Map();
+    for (const r of p.rows) if (r.event === 'leave' && r.view_id) time.set(r.view_id, (time.get(r.view_id) || 0) + (r.seconds || 0));
+    return [...bySess.values()].reverse().map((ev) => {
+      const first = ev.find((r) => r.event === 'view') || ev[0];
+      const ref = refHost(first.referrer);
+      const items = ev.filter((r) => r.event !== 'leave').map((r) => r.event === 'view'
+        ? `<li class="fv"><span class="t">${esc(new Date(r.created_at).toLocaleTimeString([], { timeStyle: 'short' }))}</span>Opened <b>${esc(pageName(r.path))}</b>${r.hash ? ` <span class="mute">${esc(r.hash)}</span>` : ''}${time.has(r.view_id) ? ` <span class="pill">${esc(dur(time.get(r.view_id)))}</span>` : ''}</li>`
+        : `<li class="fc"><span class="t">${esc(new Date(r.created_at).toLocaleTimeString([], { timeStyle: 'short' }))}</span>Pressed <b>${esc(r.label || 'link')}</b>${r.href ? ` <span class="mute">&rarr; ${esc(r.href.replace(/^https?:\/\//, '').slice(0, 80))}</span>` : ''}</li>`).join('');
+      return `<div class="sess"><div class="sess-h"><b>${esc(when(first.created_at))}</b> · ${esc(webArea(first))}${first.ip ? ' · ' + esc(first.ip) : ''}${ref === null ? '' : ` · came from <b>${esc(ref)}</b>`}</div><ol class="flow">${items}</ol></div>`;
+    }).join('');
+  }
+  async function loadWebVisitors() {
+    const table = $('wvTable');
+    table.innerHTML = '<tbody><tr><td class="empty">Loading…</td></tr></tbody>';
+    $('wvPager').innerHTML = '';
+    const s = cleanSearch($('wvSearch').value);
+    const { rows, error } = await webRows(`id, event, visitor_id, session_id, view_id, step, path, hash, referrer, label, href, seconds, device, os, browser, created_at, ${WEB_GEO}`,
+      (q) => geoSearch(webPeriod(q, +$('wvPeriod').value), s));
+    if (error) { table.innerHTML = `<tbody><tr><td class="empty">${noTable(error) ? SETUP_MSG : esc(error.message)}</td></tr></tbody>`; return; }
+    const by = new Map();
+    for (const r of rows) {
+      const k = r.visitor_id || r.ip || 'unknown';
+      const e = by.get(k) || { key: k, rows: [], ips: new Set(), sessions: new Set(), views: 0, secs: 0, last: r, first: r.created_at };
+      e.rows.push(r); if (r.ip) e.ips.add(r.ip); if (r.session_id) e.sessions.add(r.session_id);
+      if (r.event === 'view') e.views++;
+      if (r.event === 'leave') e.secs += r.seconds || 0;
+      e.first = r.created_at;
+      by.set(k, e);
+    }
+    wv.people = [...by.values()];
+    $('wvSummary').innerHTML = `<b>${fmt(wv.people.length)}</b> visitors · <b>${fmt(rows.filter((r) => r.event === 'view').length)}</b> page views${rows.length >= 20000 ? ' (newest 20,000 rows only)' : ''}.`;
+    const page = wv.people.slice(wv.page * wv.size, wv.page * wv.size + wv.size);
+    table.innerHTML = `<thead><tr><th>Area</th><th>Map</th><th>IP</th><th>Provider</th><th>Device</th><th>Visits</th><th>Pages</th><th>Time</th><th>First seen</th><th>Last seen</th><th></th></tr></thead><tbody>` +
+      (page.length ? page.map((p, i) => { const v = p.last; return `<tr>
+        <td class="wrap"><b>${esc(webArea(v))}</b>${v.timezone ? `<br><span class="mute">${esc(v.timezone)}</span>` : ''}</td><td>${mapLink(v)}</td>
+        <td class="wrap">${esc([...p.ips].join(', '))}</td><td class="wrap">${esc(v.isp || '')}</td>
+        <td>${esc([v.device, v.os, v.browser].filter(Boolean).join(' · '))}</td>
+        <td>${fmt(p.sessions.size)}</td><td><b>${fmt(p.views)}</b></td><td>${esc(dur(p.secs))}</td>
+        <td>${esc(when(p.first))}</td><td>${esc(when(v.created_at))}</td>
+        <td><button class="btn ghost mini flow-btn" data-i="${i}" type="button">Flow</button> <button class="btn ghost mini danger del" data-i="${i}" type="button">Delete all ${fmt(p.rows.length)}</button></td></tr>
+        <tr class="flow-row hidden"><td colspan="11"></td></tr>`; }).join('')
+        : '<tr><td colspan="11" class="empty">No visitors in this period yet.</td></tr>') + '</tbody>';
+    pager($('wvPager'), wv.page, wv.size, wv.people.length, (pg, sz) => { wv.page = pg; wv.size = sz; loadWebVisitors(); });
+    table.querySelectorAll('.flow-btn').forEach((b) => b.addEventListener('click', () => {
+      const row = b.closest('tr').nextElementSibling, p = page[+b.dataset.i];
+      if (row.classList.toggle('hidden')) { b.textContent = 'Flow'; return; }
+      b.textContent = 'Hide';
+      row.firstElementChild.innerHTML = flowHtml(p);
+    }));
+    table.querySelectorAll('button.del').forEach((b) => b.addEventListener('click', async () => {
+      const p = page[+b.dataset.i];
+      if (!confirm(`Permanently delete all ${fmt(p.rows.length)} rows of this visitor (in this period)?`)) return;
+      if (await deleteIds(T_WEB, p.rows.map((r) => r.id))) { toast(`Deleted ${fmt(p.rows.length)} row(s)`); loadWebVisitors(); }
+    }));
+  }
+
+  // ---------- visit log ----------
+  const wl = { page: 0, size: 50 };
+  const wlFilter = (q) => {
+    const d = +$('wlPeriod').value, ev = $('wlEvent').value, s = cleanSearch($('wlSearch').value);
+    q = webPeriod(q, d);
+    if (ev) q = q.eq('event', ev);
+    if (s) q = q.or(['path', 'city', 'region', 'postal_code', 'country', 'ip', 'isp', 'label', 'referrer'].map((c) => `${c}.ilike.*${s}*`).join(','));
+    return q;
+  };
+  let wlSearchT = 0;
+  $('wlSearch').addEventListener('input', () => { clearTimeout(wlSearchT); wlSearchT = setTimeout(() => { wl.page = 0; loadWebLog(); }, 350); });
+  ['wlPeriod', 'wlEvent'].forEach((x) => $(x).addEventListener('change', () => { wl.page = 0; loadWebLog(); }));
+  let wlSelected = () => [];
+  const EV_LABEL = { view: 'Page view', click: 'Click', leave: 'Time on page' };
+  async function loadWebLog() {
+    const table = $('wlTable');
+    table.innerHTML = '<tbody><tr><td class="empty">Loading…</td></tr></tbody>';
+    const from = wl.page * wl.size;
+    const { data, count: total, error } = await wlFilter(db.from(T_WEB)
+      .select(`id, event, path, hash, referrer, label, href, seconds, device, os, browser, screen, language, created_at, ${WEB_GEO}`, { count: 'exact' })
+      .order('created_at', { ascending: false }).range(from, from + wl.size - 1));
+    if (error) { table.innerHTML = `<tbody><tr><td class="empty">${noTable(error) ? SETUP_MSG : esc(error.message)}</td></tr></tbody>`; $('wlPager').innerHTML = ''; return; }
+    $('wlSummary').innerHTML = `<b>${fmt(total)}</b> rows match this filter.`;
+    const detail = (r) => (r.event === 'view' ? (r.referrer ? 'from ' + esc(refHost(r.referrer) || 'this site') : '<span class="mute">typed in / bookmark</span>')
+      : r.event === 'click' ? `<b>${esc(r.label || '')}</b>${r.href ? `<br><span class="mute">${esc(r.href.replace(/^https?:\/\//, '').slice(0, 70))}</span>` : ''}`
+      : esc(dur(r.seconds)));
+    table.innerHTML = `<thead><tr><th><input type="checkbox" class="all" aria-label="Select page"></th><th>When</th><th>Type</th><th>Page</th><th>Detail</th><th>Area</th><th>Map</th><th>IP</th><th>Provider</th><th>Device</th><th></th></tr></thead><tbody>` +
+      (data.length ? data.map((r) => `<tr>
+        <td><input type="checkbox" class="sel" data-ids="${esc(r.id)}" aria-label="Select row"></td>
+        <td>${esc(when(r.created_at))}</td><td><span class="pill ${esc(r.event)}">${esc(EV_LABEL[r.event] || r.event)}</span></td>
+        <td><b>${esc(pageName(r.path))}</b>${r.hash ? ` <span class="mute">${esc(r.hash)}</span>` : ''}</td><td class="wrap">${detail(r)}</td>
+        <td class="wrap">${esc(webArea(r))}${r.timezone ? `<br><span class="mute">${esc(r.timezone)}</span>` : ''}</td><td>${mapLink(r)}</td>
+        <td>${esc(r.ip || '')}</td><td class="wrap">${esc(r.isp || '')}</td>
+        <td>${esc([r.device, r.os, r.browser].filter(Boolean).join(' · '))}${r.screen ? `<br><span class="mute">${esc(r.screen)}${r.language ? ' · ' + esc(r.language) : ''}</span>` : ''}</td>
+        <td><button class="btn ghost mini danger del" data-ids="${esc(r.id)}" type="button">Delete</button></td></tr>`).join('')
+        : '<tr><td colspan="11" class="empty">Nothing matches this filter yet.</td></tr>') + '</tbody>';
+    pager($('wlPager'), wl.page, wl.size, total, (pg, sz) => { wl.page = pg; wl.size = sz; loadWebLog(); });
+    wlSelected = wireSelection(table, $('wlSel'), $('wlDelSel'));
+    table.querySelectorAll('button.del').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm('Permanently delete this row?')) return;
+      if (await deleteIds(T_WEB, [+b.dataset.ids])) { toast('Deleted'); loadWebLog(); }
+    }));
+  }
+  $('wlDelSel').addEventListener('click', async () => {
+    const ids = wlSelected();
+    if (!ids.length || !confirm(`Permanently delete ${fmt(ids.length)} selected row(s)?`)) return;
+    if (await deleteIds(T_WEB, ids)) { toast(`Deleted ${fmt(ids.length)} row(s)`); loadWebLog(); }
+  });
+  $('wlDelMatch').addEventListener('click', async () => {
+    const n = await count(T_WEB, wlFilter);
+    if (!n) { toast('Nothing matches this filter'); return; }
+    if (!confirm(`Permanently delete all ${fmt(n)} website rows that match this filter?`)) return;
+    const { error } = await wlFilter(db.from(T_WEB).delete());
+    toast(error ? 'Delete failed: ' + error.message : `Deleted ${fmt(n)} rows`);
+    wl.page = 0; loadWebLog();
+  });
+
+  // landing page card
+  async function loadHubWeb() {
+    const el = $('hubWeb');
+    el.innerHTML = '<div class="empty">Loading…</div>';
+    const { rows, error } = await webRows('event, visitor_id, session_id, created_at', (q) => q.gte('created_at', sinceIso(30)).neq('event', 'click'));
+    if (error) { el.innerHTML = noTable(error) ? `<div class="empty">Visit tracking is ready: run <b>supabase/ve_site_visits.sql</b> once in Supabase to start (open the Website section for the steps).</div>` : `<div class="empty">${esc(error.message)}</div>`; return; }
+    const views = rows.filter((r) => r.event === 'view');
+    const inDays = (d) => views.filter((r) => new Date(r.created_at) > Date.now() - d * 86400000);
+    el.innerHTML = tile('', 'Page views · today', fmt(inDays(1).length), `${fmt(inDays(7).length)} this week`) +
+      tile('', 'Visitors · 30 days', fmt(new Set(views.map((r) => r.visitor_id)).size), 'different browsers') +
+      tile('', 'Visits · 30 days', fmt(new Set(views.map((r) => r.session_id)).size), `${fmt(views.length)} page views`) +
+      tile('', 'Right now', fmt(new Set(rows.filter((r) => new Date(r.created_at) > Date.now() - 5 * 60000).map((r) => r.visitor_id)).size), 'last 5 minutes');
   }
 })();

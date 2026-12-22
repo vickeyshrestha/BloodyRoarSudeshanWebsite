@@ -15,7 +15,7 @@ if (process.argv[2] === 'redirect') {
   // run from .deploy so the project's ./functions are not uploaded to the redirect site
   execSync(`npx --yes wrangler@4 pages deploy . --project-name sudeshans-roar-official --branch main --commit-dirty=true`, { stdio: 'inherit', cwd: OUT });
 } else {
-  const FILES = ['index.html', 'home.css', 'home.js', 'styles.css', 'main.js', '_headers', 'robots.txt', 'img', 'fonts', 'admin', 'sudeshans-roar', 'injured-dragons'];
+  const FILES = ['index.html', 'home.css', 'home.js', 'track.js', 'styles.css', 'main.js', '_headers', 'robots.txt', 'img', 'fonts', 'admin', 'sudeshans-roar', 'injured-dragons'];
   for (const f of FILES) cpSync(f, `${OUT}/${f}`, { recursive: true });
   execSync(`npx --yes wrangler@4 pages deploy ${OUT} --project-name vickey-entertainment --branch main --commit-dirty=true`, { stdio: 'inherit' });
 }

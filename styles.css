@@ -437,3 +437,4 @@ a { color: var(--gold); }
 .ve-brand .mini-logo b::before { color: #fff; -webkit-text-stroke: .14em #fff; filter: drop-shadow(0 .05em 0 #0a2a8f) drop-shadow(0 .08em 0 #020d3d); }
 .ve-brand .mini-logo b::after { background: linear-gradient(180deg, #fff 0%, #d6f0ff 20%, #6cc2ff 44%, #0f47c8 50%, #0a35a0 68%, #3f94ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ve-brand .mini-logo i { font: normal 7.5px/1 'Russo One', 'Arial Black', sans-serif; letter-spacing: .3em; margin-top: 2px; padding: 2px 6px 2px 8px; color: #fff; background: #e4142c; transform: skewX(-9deg); }
+.copy .privacy { display: block; margin-top: 6px; font-size: 12px; color: #6f685e; }

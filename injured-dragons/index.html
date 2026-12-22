@@ -11,7 +11,7 @@
   <meta property="og:image" content="/img/dragons/title-banner.webp" />
   <link rel="icon" type="image/png" href="/img/favicon.png" />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/russo-one.woff2" crossorigin />
-  <link rel="stylesheet" href="/home.css?v=3" />
+  <link rel="stylesheet" href="/home.css?v=5" />
 </head>
 <body class="ve-home">
   <a class="skip" href="#main">Skip to content</a>
@@ -92,11 +92,7 @@
             <a class="vbtn vbtn-red" data-dl="android" href="https://github.com/vickeyshrestha/Multiple-Dragon/releases/latest">Android</a>
           </div>
           <a class="play-link" href="https://injured-dragons.pages.dev/" target="_blank" rel="noopener">or play it in your browser, no download &rarr;</a>
-          <div class="dl-notes">
-            <div><b>Windows</b>If a blue "Windows protected your PC" box appears, click <em>More info</em>, then <em>Run anyway</em>. The game isn't signed with a paid certificate yet.</div>
-            <div><b>Mac</b>Drag the app to Applications. If macOS says it "is damaged", open Terminal and run <code id="macCmd">xattr -cr "/Applications/Injured Dragons.app"</code> <button type="button" class="vbtn vbtn-ghost" style="padding:4px 10px;font-size:11px;color:#0a2a8f;border-color:#0a2a8f" data-copy="macCmd">Copy</button></div>
-            <div><b>Android</b>Open the downloaded .apk, allow <em>Install unknown apps</em> for your browser if asked, then tap <em>Install</em>.</div>
-          </div>
+          <p class="dl-hint">Each button opens a quick guide: check your system, see how to install, then download.</p>
         </div>
       </div>
     </section>
@@ -115,6 +111,41 @@
     </div>
     <img class="vfoot-runner" src="/img/mascot/vickey_beast_jump_kick.webp" alt="" loading="lazy" />
   </footer>
-  <script src="/home.js?v=3" defer></script>
+
+  <!-- download guide: requirements -> how to install -> download (opened by every download button) -->
+  <dialog class="dlw" id="dlWizard" aria-labelledby="dlwTitle">
+    <div class="dlw-head">
+      <div>
+        <p class="dlw-kicker" id="dlwKicker">Download</p>
+        <h2 id="dlwTitle">Windows</h2>
+      </div>
+      <form method="dialog"><button class="dlw-x" aria-label="Close">&times;</button></form>
+    </div>
+    <ol class="dlw-dots" aria-hidden="true">
+      <li class="on"><span>1</span>System requirements</li>
+      <li><span>2</span>How to install</li>
+      <li><span>3</span>Download</li>
+    </ol>
+    <div class="dlw-body">
+      <section class="dlw-step" data-step="0">
+        <p class="dlw-lead">First, check that your device can run the game.</p>
+        <div id="dlwReq"></div>
+      </section>
+      <section class="dlw-step" data-step="1" hidden>
+        <div id="dlwGuide"></div>
+      </section>
+      <section class="dlw-step dlw-final" data-step="2" hidden>
+        <p class="dlw-lead">You're all set.</p>
+        <a class="vbtn vbtn-red dlw-get" id="dlwGet" href="#">Download</a>
+        <p class="dlw-file" id="dlwFile"></p>
+        <p class="dlw-started" id="dlwStarted" hidden>Your download has started. If it didn't, press the button again.</p>
+      </section>
+    </div>
+    <div class="dlw-foot">
+      <button type="button" class="vbtn vbtn-ghost" id="dlwBack">Back</button>
+      <button type="button" class="vbtn vbtn-white" id="dlwNext">Next</button>
+    </div>
+  </dialog>
+  <script src="/home.js?v=4" defer></script>
 </body>
 </html>

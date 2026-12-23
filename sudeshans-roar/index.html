@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="/img/apple-touch-icon.png" />
   <link rel="preload" as="image" href="/img/concept/keyart.webp" fetchpriority="high" />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/russo-one.woff2" crossorigin />
-  <link rel="stylesheet" href="/styles.css?v=19" />
+  <link rel="stylesheet" href="/styles.css?v=20" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -345,13 +345,25 @@
         </div>
         <div class="browser-play reveal">
           <div>
+            <span class="ltd">&#9201; Limited time only</span>
             <h3>Browser edition: invite only</h3>
-            <p>The browser version is in private beta. If you've been given an invite code, enter it here.</p>
+            <p>For a limited time, the invite code is open to everyone. Press the ticket to reveal it, then play right in your browser, no download.</p>
           </div>
-          <form class="invite" id="inviteForm" autocomplete="off">
-            <input id="inviteCode" name="invite" placeholder="Invite code" aria-label="Invite code" required maxlength="64" />
-            <button class="btn btn-gold" type="submit">Play</button>
-          </form>
+          <div class="invite-side">
+            <button type="button" class="ticket" id="revealCode" data-c="Uk9BUi1FQUFELTIzWVY=" aria-live="polite">
+              <span class="ticket-stub" aria-hidden="true"><span class="mini-logo"><b data-text="VICKEY">VICKEY</b><i>ENTERTAINMENT</i></span></span>
+              <span class="ticket-main">
+                <small class="ticket-kick">Official invite &bull; Browser edition</small>
+                <span class="ticket-front"><b>Reveal invite code</b><em>Press to unlock</em></span>
+                <span class="ticket-back"><code id="codeText">&bull;&bull;&bull;&bull;-&bull;&bull;&bull;&bull;-&bull;&bull;&bull;&bull;</code><em id="codeHint">Press again to copy</em></span>
+              </span>
+              <span class="ticket-stamp" aria-hidden="true">Limited<br />time</span>
+            </button>
+            <form class="invite" id="inviteForm" autocomplete="off">
+              <input id="inviteCode" name="invite" placeholder="Invite code" aria-label="Invite code" required maxlength="64" />
+              <button class="btn btn-gold" type="submit">Play</button>
+            </form>
+          </div>
         </div>
       </div>
     </section>
@@ -455,7 +467,7 @@
     <p id="lbCap"></p>
   </dialog>
 
-  <script src="/main.js?v=11" defer></script>
+  <script src="/main.js?v=12" defer></script>
   <script src="/track.js?v=1" defer></script>
 </body>
 </html>

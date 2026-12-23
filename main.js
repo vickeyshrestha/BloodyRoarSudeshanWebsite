@@ -267,6 +267,23 @@
     .catch(() => {});
 
   // ---------- browser edition (invite only): the code is checked by the game's own server ----------
+  // the invite ticket: for a limited time the code is shown to everyone (scramble, then reveal; a second press copies it)
+  const ticket = $('#revealCode');
+  if (ticket) ticket.addEventListener('click', () => {
+    const code = atob(ticket.dataset.c), out = $('#codeText'), hint = $('#codeHint');
+    if (ticket.classList.contains('revealed')) {
+      if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => { hint.textContent = 'Copied!'; setTimeout(() => { hint.textContent = 'Press again to copy'; }, 1800); }, () => {});
+      return;
+    }
+    ticket.classList.add('revealed');
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
+    let n = 0;
+    const t = setInterval(() => {
+      n++;
+      out.textContent = [...code].map((ch, i) => (ch === '-' || i < n / 2 ? ch : chars[Math.floor(Math.random() * chars.length)])).join('');
+      if (n / 2 >= code.length) { clearInterval(t); out.textContent = code; $('#inviteCode').value = code; }
+    }, 35);
+  });
   const inv = $('#inviteForm');
   if (inv) inv.addEventListener('submit', (e) => {
     e.preventDefault();

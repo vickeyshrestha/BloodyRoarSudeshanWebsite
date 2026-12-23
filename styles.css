@@ -438,3 +438,52 @@ a { color: var(--gold); }
 .ve-brand .mini-logo b::after { background: linear-gradient(180deg, #fff 0%, #d6f0ff 20%, #6cc2ff 44%, #0f47c8 50%, #0a35a0 68%, #3f94ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ve-brand .mini-logo i { font: normal 7.5px/1 'Russo One', 'Arial Black', sans-serif; letter-spacing: .3em; margin-top: 2px; padding: 2px 6px 2px 8px; color: #fff; background: #e4142c; transform: skewX(-9deg); }
 .copy .privacy { display: block; margin-top: 6px; font-size: 12px; color: #6f685e; }
+
+/* ---------- browser edition: limited-time invite ticket ---------- */
+.ltd { display: inline-block; margin-bottom: 10px; padding: 6px 12px; border-radius: 999px; font: 700 12px/1 var(--sans); letter-spacing: 2px; text-transform: uppercase;
+  color: #fff; background: linear-gradient(135deg, #e8432f, var(--blood)); box-shadow: 0 0 0 0 rgba(212,48,31,.5); animation: pulse 2.4s ease-in-out infinite; }
+.invite-side { display: flex; flex-direction: column; gap: 12px; flex: 0 1 420px; }
+.invite-side .invite { flex: none; }
+.ticket { position: relative; display: flex; align-items: stretch; width: 100%; min-height: 104px; padding: 0; border: 0; cursor: pointer; text-align: left; color: #1a1006;
+  border-radius: 14px; background: linear-gradient(135deg, #fff1c4 0%, #ffd27a 30%, var(--gold) 60%, #d99a2b 100%);
+  box-shadow: 0 6px 0 #7a5212, 0 16px 34px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.6); transition: transform .15s, box-shadow .15s; overflow: hidden; }
+.ticket:hover { transform: translateY(-2px) rotate(-.4deg); }
+.ticket:active { transform: translateY(3px); box-shadow: 0 3px 0 #7a5212, 0 10px 24px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.6); }
+.ticket:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* shine sweep */
+.ticket::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform: skewX(-20deg); animation: shine 3.2s ease-in-out infinite; pointer-events: none; }
+@keyframes shine { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+/* tear-off stub with the company logo, perforated edge */
+.ticket-stub { flex: none; width: 108px; display: grid; place-items: center; background: linear-gradient(180deg, #2a64e8, #0d38b4 48%, #062584 52%, #0a2f9e); border-right: 3px dashed rgba(255,241,196,.9); }
+.ticket-stub .mini-logo { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; }
+.ticket-stub .mini-logo b { position: relative; display: inline-block; font: normal 21px/1 'Russo One', 'Arial Black', sans-serif; letter-spacing: .04em; transform: skewX(-9deg); color: transparent; }
+.ticket-stub .mini-logo b::before, .ticket-stub .mini-logo b::after { content: attr(data-text); position: absolute; inset: 0; }
+.ticket-stub .mini-logo b::before { color: #fff; -webkit-text-stroke: .14em #fff; filter: drop-shadow(0 .06em 0 #020d3d); }
+.ticket-stub .mini-logo b::after { background: linear-gradient(180deg, #fff 0%, #d6f0ff 20%, #6cc2ff 44%, #0f47c8 50%, #0a35a0 68%, #3f94ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ticket-stub .mini-logo i { font: normal 6px/1 'Russo One', 'Arial Black', sans-serif; letter-spacing: .26em; margin-top: 2px; padding: 2px 4px 2px 6px; color: #fff; background: #e4142c; transform: skewX(-9deg); }
+.ticket-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 12px 74px 12px 18px; }
+.ticket-kick { font: 700 10.5px/1 var(--sans); letter-spacing: 2.5px; text-transform: uppercase; color: #7a3f06; margin-bottom: 6px; }
+.ticket-front b { display: block; font: 26px/1 var(--display); letter-spacing: 1.5px; text-transform: uppercase; color: #2a1404; }
+.ticket em { display: block; font: 600 12.5px/1.3 var(--sans); font-style: normal; color: #6b3d0a; margin-top: 4px; }
+.ticket-back { display: none; }
+.ticket.revealed .ticket-front { display: none; }
+.ticket.revealed .ticket-back { display: block; }
+.ticket-back code { display: block; font: 700 clamp(22px, 3vw, 28px)/1.1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 3px; color: #1a0a00;
+  padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,.55); border: 2px dashed #a1651a; width: max-content; max-width: 100%; }
+/* red rubber stamp */
+.ticket-stamp { position: absolute; right: 10px; top: 50%; width: 62px; height: 62px; margin-top: -31px; display: grid; place-items: center; text-align: center;
+  font: 12px/1.05 var(--display); letter-spacing: 1px; text-transform: uppercase; color: var(--blood); border: 3px double var(--blood); border-radius: 50%; transform: rotate(-16deg); opacity: .85; }
+.browser-play > .invite-side { min-width: 0; }
+.ticket-main, .ticket-back { min-width: 0; }
+@media (max-width: 560px) {
+  .browser-play > .invite-side { flex: 1 1 100%; }
+  .ticket-back code { font-size: 15.5px; letter-spacing: 1px; padding: 5px 7px; }
+  .ticket-kick { letter-spacing: 1.5px; font-size: 9.5px; }
+  .ticket-stub { width: 84px; }
+  .ticket-stub .mini-logo b { font-size: 17px; }
+  .ticket-main { padding-right: 60px; }
+  .ticket-front b { font-size: 21px; }
+  .ticket-stamp { width: 50px; height: 50px; margin-top: -25px; font-size: 10px; right: 6px; }
+}
+.ticket-back code { white-space: nowrap; }
+@media (max-width: 560px) { .ticket.revealed .ticket-stamp { display: none; } .ticket.revealed .ticket-main { padding-right: 14px; } }

@@ -487,3 +487,9 @@ a { color: var(--gold); }
 }
 .ticket-back code { white-space: nowrap; }
 @media (max-width: 560px) { .ticket.revealed .ticket-stamp { display: none; } .ticket.revealed .ticket-main { padding-right: 14px; } }
+
+/* Title Update 2: no video, two update cards side by side */
+.tu-new { margin-bottom: clamp(18px, 3vw, 30px); }
+.tu-items-2 { grid-template-columns: 1fr 1fr; }
+@media (max-width: 820px) { .tu-items-2 { grid-template-columns: 1fr; } }
+.tu-items-2 .tu-item img { object-position: center; }

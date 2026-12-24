@@ -358,3 +358,30 @@ a { color: inherit; }
 .about-portrait figcaption b { font: normal 17px/1.1 var(--logo); color: #fff; white-space: nowrap; }
 .about-portrait figcaption span { font: 10.5px/1.2 var(--logo); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); white-space: nowrap; }
 @media (max-width: 760px) { .about-portrait { width: 200px; margin: 0 auto; } }
+
+/* ---------- screenshots (Injured Dragons) ---------- */
+.shot-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0 0 26px; }
+.shot-tabs button { font: 14px/1 var(--logo); letter-spacing: 0.08em; text-transform: uppercase; color: #fff; cursor: pointer;
+  padding: 10px 16px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.55); background: rgba(10, 42, 143, 0.55); }
+.shot-tabs button:hover { border-color: #fff; }
+.shot-tabs button.on { color: #031552; background: var(--gold); border-color: #fff; box-shadow: 0 3px 0 #020d3d; }
+.shot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.shot { display: block; padding: 0; border: 3px solid #fff; border-radius: 14px; overflow: hidden; cursor: zoom-in; background: #020d3d;
+  box-shadow: 0 6px 0 #020d3d; transition: transform 0.18s, box-shadow 0.18s; }
+.shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.shot-tall img { object-fit: contain; background: #020d3d; }
+.shot:hover, .shot:focus-visible { transform: translateY(-4px); box-shadow: 0 10px 0 #020d3d, 0 0 0 3px var(--gold); outline: none; }
+.shot[hidden] { display: none; }
+.shotv { width: min(1600px, 96vw); max-height: 96vh; padding: 0; border: 3px solid #fff; border-radius: 16px; background: #020d3d; color: var(--ink); overflow: hidden; }
+.shotv::backdrop { background: rgba(2, 8, 35, 0.9); backdrop-filter: blur(4px); }
+.shotv figure { margin: 0; }
+.shotv img { display: block; width: 100%; max-height: calc(96vh - 56px); object-fit: contain; background: #000; }
+.shotv figcaption { padding: 12px 64px 14px 18px; font: 17px/1.3 var(--logo); letter-spacing: 0.03em; }
+.shotv figcaption small { color: var(--mute); font: 13px/1 var(--body); margin-left: 8px; }
+.shotv-nav { position: absolute; top: calc(50% - 28px); transform: translateY(-50%); width: 48px; height: 64px; border: 2px solid #fff; border-radius: 12px;
+  background: rgba(3, 21, 82, 0.72); color: #fff; font: 40px/1 var(--body); cursor: pointer; }
+.shotv-nav:hover { background: var(--red); }
+.shotv-prev { left: 12px; }
+.shotv-next { right: 12px; }
+.shotv-x { position: absolute; right: 10px; bottom: 8px; width: 40px; height: 40px; border: 2px solid #fff; border-radius: 50%; background: var(--red); color: #fff; font: 26px/1 var(--body); cursor: pointer; }
+@media (max-width: 560px) { .shot-grid { grid-template-columns: 1fr 1fr; gap: 10px; } .shot { border-width: 2px; border-radius: 10px; } .shotv-nav { width: 38px; height: 52px; font-size: 30px; } }

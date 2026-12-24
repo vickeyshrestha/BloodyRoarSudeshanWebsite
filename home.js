@@ -169,6 +169,53 @@
     wiz.addEventListener('click', (e) => { if (e.target === wiz) wiz.close(); });
   }
 
+  // ---------- screenshots: area tabs and a full-size viewer (Injured Dragons page) ----------
+  const grid = $('#shotGrid');
+  const viewer = $('#shotViewer');
+  if (grid) {
+    const shots = $$('.shot', grid);
+    $$('.shot-tabs button').forEach((b) => b.addEventListener('click', () => {
+      $$('.shot-tabs button').forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); });
+      shots.forEach((s) => { s.hidden = b.dataset.show !== 'all' && s.dataset.g !== b.dataset.show; });
+    }));
+    if (viewer && viewer.showModal) {
+      let cur = 0;
+      const shown = () => shots.filter((s) => !s.hidden);
+      const show = (i) => {
+        const list = shown();
+        cur = (i + list.length) % list.length;
+        const s = list[cur];
+        $('#shotvImg').src = s.dataset.full;
+        $('#shotvImg').alt = 'Screenshot: ' + s.dataset.title;
+        $('#shotvCap').textContent = s.dataset.title;
+        $('#shotvNum').textContent = (cur + 1) + ' / ' + list.length;
+        const nx = list[(cur + 1) % list.length];
+        if (nx) new Image().src = nx.dataset.full;   // the next one is ready when asked for
+      };
+      grid.addEventListener('click', (e) => {
+        const s = e.target.closest('.shot');
+        if (!s) return;
+        show(shown().indexOf(s));
+        viewer.showModal();
+      });
+      $('#shotvPrev').addEventListener('click', () => show(cur - 1));
+      $('#shotvNext').addEventListener('click', () => show(cur + 1));
+      viewer.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') show(cur - 1);
+        else if (e.key === 'ArrowRight') show(cur + 1);
+      });
+      viewer.addEventListener('click', (e) => { if (e.target === viewer) viewer.close(); });
+      let tx = null;
+      viewer.addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+      viewer.addEventListener('touchend', (e) => {
+        if (tx === null) return;
+        const dx = e.changedTouches[0].clientX - tx;
+        if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1));
+        tx = null;
+      });
+    }
+  }
+
   // ---------- copy buttons (product pages) ----------
   document.addEventListener('click', (e) => {
     const c = e.target.closest('[data-copy]');

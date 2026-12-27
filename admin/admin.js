@@ -33,7 +33,7 @@
   const cleanSearch = (s) => String(s || '').replace(/[,()*%\\]/g, ' ').trim().slice(0, 60);
 
   let toastT = 0;
-  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); }
+  function toast(msg, ms = 3200) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 
   // ---------- login ----------
   const pub = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -72,8 +72,8 @@
   // ---------- tabs ----------
   const loaders = { overview: loadOverview, downloads: loadDownloads, traffic: loadTraffic, scores: loadScores,
     'id-overview': loadIdOverview, 'id-downloads': loadIdDownloads, 'id-visits': loadIdVisits,
-    'web-overview': loadWebOverview, 'web-visitors': loadWebVisitors, 'web-log': loadWebLog };
-  const lastTab = { sr: 'overview', id: 'id-overview', web: 'web-overview' };
+    'web-overview': loadWebOverview, 'web-visitors': loadWebVisitors, 'web-log': loadWebLog, ips: loadIps };
+  const lastTab = { sr: 'overview', id: 'id-overview', web: 'web-overview', ips: 'ips' };
   function showGame(g) {
     document.querySelectorAll('.game').forEach((b) => b.classList.toggle('on', b.dataset.game === g));
     document.querySelectorAll('.gsec').forEach((x) => x.classList.toggle('hidden', x.id !== 'g-' + g));
@@ -81,7 +81,7 @@
   // #all, or a tab of one game (#overview… for Sudeshans Roar, #id-… for Injured Dragons)
   function route(tab) {
     if (tab === 'all' || !loaders[tab]) { showGame('all'); history.replaceState(null, '', '#all'); loadHub(); return; }
-    const g = tab.startsWith('id-') ? 'id' : tab.startsWith('web-') ? 'web' : 'sr';
+    const g = tab.startsWith('id-') ? 'id' : tab.startsWith('web-') ? 'web' : tab === 'ips' ? 'ips' : 'sr';
     lastTab[g] = tab;
     showGame(g);
     const sec = $('g-' + g);
@@ -96,6 +96,60 @@
   document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   document.querySelectorAll('[data-refresh]').forEach((b) => b.addEventListener('click', () => { dlCache = null; idRelCache = null; loaders[b.dataset.refresh](); }));
   $('hubRefresh').addEventListener('click', () => { dlCache = null; idRelCache = null; loadHub(); });
+
+  // ---------- excluded IP addresses (supabase/ve_excluded_ips.sql: the database drops rows from these) ----------
+  const T_IPS = 've_excluded_ips';
+  const IP_SETUP = `<h3>One step left: update the database</h3>
+    <p>In Supabase open <b>SQL Editor &rarr; New query</b>, paste everything from
+    <a href="https://github.com/vickeyshrestha/BloodyRoarSudeshanWebsite/blob/main/supabase/ve_excluded_ips.sql" target="_blank" rel="noopener">supabase/ve_excluded_ips.sql</a>
+    and press <b>Run</b>. It makes the Delete buttons work and turns this list on. Then press Refresh here.</p>`;
+  const noIpSetup = (e) => e && /PGRST20[25]|42P01|42883|Could not find the (table|function)/i.test(`${e.code || ''} ${e.message || ''}`);
+  const ipCell = (ip) => (ip ? `${esc(ip)} <button class="btn ghost mini ex-ip" data-ip="${esc(ip)}" title="Stop recording this address" type="button">Exclude</button>` : '');
+  async function excludeIp(ip, note) {
+    const { data: net, error } = await db.rpc('ve_exclude_ip', { p_ip: ip, p_note: note || null });
+    if (error) {
+      if (noIpSetup(error)) { route('ips'); toast('The database needs its one-time setup first', 6000); } else toast(error.message, 6000);
+      return false;
+    }
+    if (confirm(`${net} will not be recorded any more.\n\nAlso permanently delete everything already recorded from it (website and both games)?`)) {
+      const { data: n, error: e2 } = await db.rpc('ve_delete_ip_rows', { p_net: net });
+      toast(e2 ? 'Excluded, but deleting failed: ' + e2.message : `Excluded ${net} and deleted ${fmt(n)} row(s)`, 5000);
+    } else toast(`Excluded ${net}`);
+    return true;
+  }
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('.ex-ip');
+    if (!b || !confirm(`Stop recording visits and downloads from ${b.dataset.ip}?`)) return;
+    b.disabled = true;
+    if (await excludeIp(b.dataset.ip)) route(location.hash.slice(1)); else b.disabled = false;
+  });
+  async function loadIps() {
+    const table = $('ipTable');
+    table.innerHTML = '<tbody><tr><td class="empty">Loading…</td></tr></tbody>';
+    const { data, error } = await db.from(T_IPS).select('net, note, created_at').order('created_at', { ascending: false });
+    const setup = noIpSetup(error);
+    $('ipSetup').innerHTML = setup ? IP_SETUP : '';
+    $('ipSetup').classList.toggle('hidden', !setup);
+    $('ipBody').classList.toggle('hidden', setup);
+    if (error) { table.innerHTML = `<tbody><tr><td class="empty">${esc(error.message)}</td></tr></tbody>`; return; }
+    table.innerHTML = '<thead><tr><th>Address</th><th>Note</th><th>Added</th><th></th></tr></thead><tbody>' +
+      (data.length ? data.map((r) => `<tr><td><b>${esc(String(r.net).replace(/\/32$/, ''))}</b></td><td class="wrap">${esc(r.note || '')}</td><td>${esc(when(r.created_at))}</td>
+        <td><button class="btn ghost mini" data-net="${esc(r.net)}" type="button">Record again</button></td></tr>`).join('')
+        : '<tr><td colspan="4" class="empty">No addresses excluded yet.</td></tr>') + '</tbody>';
+    table.querySelectorAll('[data-net]').forEach((b) => b.addEventListener('click', async () => {
+      if (!confirm(`Record visits from ${b.dataset.net} again?`)) return;
+      const { error: e2 } = await db.from(T_IPS).delete().eq('net', b.dataset.net);
+      toast(e2 ? e2.message : 'Removed from the list'); loadIps();
+    }));
+  }
+  $('ipForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (await excludeIp($('ipNew').value.trim(), $('ipNote').value.trim())) { $('ipForm').reset(); loadIps(); }
+  });
+  $('ipMine').addEventListener('click', async () => {
+    try { $('ipNew').value = /^ip=(.+)$/m.exec(await (await fetch('/cdn-cgi/trace', { cache: 'no-store' })).text())[1]; if (!$('ipNote').value) $('ipNote').value = 'Me'; }
+    catch { toast('Could not look up your address'); }
+  });
 
   // ---------- shared helpers ----------
   async function count(table, apply) {
@@ -118,10 +172,18 @@
   }
   async function deleteIds(table, ids) {
     for (let i = 0; i < ids.length; i += 200) {
-      const { error } = await db.from(table).delete().in('id', ids.slice(i, i + 200));
+      const part = ids.slice(i, i + 200);
+      const { error, count: n } = await db.from(table).delete({ count: 'exact' }).in('id', part);
       if (error) { toast('Delete failed: ' + error.message); return false; }
+      if (!n) { toast(NOT_DELETED, 9000); return false; }
     }
     return true;
+  }
+  // the database answers "OK" to a delete it has no rule for, and removes nothing: go by the number of rows
+  const NOT_DELETED = 'Nothing was deleted: the database refused it, or the rows were already gone. Open "Excluded IPs" for the one-time setup.';
+  async function bulkDelete(q, what) {
+    const { error, count: n } = await q;
+    toast(error ? 'Delete failed: ' + error.message : n ? `Deleted ${fmt(n)} ${what}` : NOT_DELETED, error || !n ? 9000 : 3200);
   }
   function pager(el, page, size, total, go) {
     const pages = Math.max(1, Math.ceil(total / size));
@@ -233,7 +295,7 @@
     table.innerHTML = `<thead><tr><th><input type="checkbox" class="all" aria-label="Select page"></th><th>When</th><th>File</th><th>Place</th><th>IP</th><th></th></tr></thead><tbody>` +
       (data.length ? data.map((l) => `<tr>
         <td><input type="checkbox" class="sel" data-ids="${esc(l.id)}" aria-label="Select row"></td>
-        <td>${esc(when(l.created_at))}</td><td><b>${esc(l.player_name)}</b></td><td class="wrap">${esc(placeOf(l.location))}</td><td>${esc(ipOf(l.location))}</td>
+        <td>${esc(when(l.created_at))}</td><td><b>${esc(l.player_name)}</b></td><td class="wrap">${esc(placeOf(l.location))}</td><td>${ipCell(ipOf(l.location))}</td>
         <td><button class="btn ghost mini danger del" data-ids="${esc(l.id)}" type="button">Delete</button></td></tr>`).join('')
         : '<tr><td colspan="6" class="empty">No website downloads logged yet. They appear here from now on.</td></tr>') + '</tbody>';
     pager($('dlLogPager'), dlog.page, dlog.size, total, (p, s2) => { dlog.page = p; dlog.size = s2; loadDownloadLog(); });
@@ -351,7 +413,7 @@
           <td><input type="checkbox" class="sel" data-ids="${esc(l.id)}" aria-label="Select row"></td>
           <td>${esc(when(l.created_at))}</td><td><b>${esc(l.player_name || 'Guest')}</b></td>
           <td><span class="pill ${esc(l.mode)}">${esc(MODE_LABEL[l.mode] || l.mode)}</span></td>
-          <td>${esc(fighter(l.fighter_id))}</td><td class="wrap">${esc(placeOf(l.location))}</td><td>${esc(ipOf(l.location))}</td>
+          <td>${esc(fighter(l.fighter_id))}</td><td class="wrap">${esc(placeOf(l.location))}</td><td>${ipCell(ipOf(l.location))}</td>
           <td><button class="btn ghost mini danger del" data-ids="${esc(l.id)}" type="button">Delete</button></td></tr>`).join('')
           : '<tr><td colspan="8" class="empty">No visits match this filter.</td></tr>') + '</tbody>';
       pager($('trPager'), tr.page, tr.size, total, (p, s) => { tr.page = p; tr.size = s; loadTraffic(); });
@@ -374,7 +436,7 @@
       table.innerHTML = `<thead><tr><th><input type="checkbox" class="all" aria-label="Select page"></th><th>Player name(s)</th><th>Place</th><th>IP</th><th>Total</th><th>Opened</th><th>Arcade</th><th>Online</th><th>First seen</th><th>Last seen</th><th></th></tr></thead><tbody>` +
         (page.length ? page.map((e) => `<tr>
           <td><input type="checkbox" class="sel" data-ids="${esc(e.ids.join(','))}" aria-label="Select person"></td>
-          <td class="wrap"><b>${esc([...e.names].join(', ') || 'Guest')}</b></td><td class="wrap">${esc(e.place)}</td><td>${esc(e.ip)}</td>
+          <td class="wrap"><b>${esc([...e.names].join(', ') || 'Guest')}</b></td><td class="wrap">${esc(e.place)}</td><td>${ipCell(e.ip)}</td>
           <td><b>${fmt(e.ids.length)}</b></td><td>${fmt(e.visit)}</td><td>${fmt(e.arcade)}</td><td>${fmt(e.online)}</td>
           <td>${esc(when(e.first))}</td><td>${esc(when(e.last))}</td>
           <td><button class="btn ghost mini danger del" data-ids="${esc(e.ids.join(','))}" type="button">Delete all ${fmt(e.ids.length)}</button></td></tr>`).join('')
@@ -398,15 +460,13 @@
     const n = await count(T_TRAFFIC, trFilter);
     if (!n) { toast('Nothing matches this filter'); return; }
     if (!confirm(`Permanently delete all ${fmt(n)} visits that match this filter?`)) return;
-    const { error } = await trFilter(db.from(T_TRAFFIC).delete());
-    toast(error ? 'Delete failed: ' + error.message : `Deleted ${fmt(n)} visits`);
+    await bulkDelete(trFilter(db.from(T_TRAFFIC).delete({ count: 'exact' })), 'visits');
     tr.page = 0; loadTraffic();
   });
   $('trClear').addEventListener('click', async () => {
     const n = await count(T_TRAFFIC, (q) => q.or(NOT_ID_DL));
     if (!confirm(`Permanently delete ALL ${fmt(n)} Sudeshans Roar traffic rows? This cannot be undone.`)) return;
-    const { error } = await db.from(T_TRAFFIC).delete().not('id', 'is', null).or(NOT_ID_DL);
-    toast(error ? 'Delete failed: ' + error.message : 'All traffic deleted');
+    await bulkDelete(db.from(T_TRAFFIC).delete({ count: 'exact' }).not('id', 'is', null).or(NOT_ID_DL), 'visits');
     tr.page = 0; loadTraffic();
   });
 
@@ -461,8 +521,7 @@
   $('scClear').addEventListener('click', async () => {
     const n = await count(T_SCORES);
     if (!confirm(`Permanently delete ALL ${fmt(n)} high scores? This cannot be undone.`)) return;
-    const { error } = await db.from(T_SCORES).delete().gt('id', 0);
-    toast(error ? 'Delete failed: ' + error.message : 'All high scores deleted');
+    await bulkDelete(db.from(T_SCORES).delete({ count: 'exact' }).gt('id', 0), 'high scores');
     sc.page = 0; loadScores();
   });
   // ======================= INJURED DRAGONS =======================
@@ -547,7 +606,7 @@
     table.innerHTML = `<thead><tr><th><input type="checkbox" class="all" aria-label="Select page"></th><th>When</th><th>File</th><th>Place</th><th>IP</th><th></th></tr></thead><tbody>` +
       (data.length ? data.map((l) => `<tr>
         <td><input type="checkbox" class="sel" data-ids="${esc(l.id)}" aria-label="Select row"></td>
-        <td>${esc(when(l.created_at))}</td><td><b>${esc(ID_DL[l.player_name] || l.player_name)}</b></td><td class="wrap">${esc(placeOf(l.location))}</td><td>${esc(ipOf(l.location))}</td>
+        <td>${esc(when(l.created_at))}</td><td><b>${esc(ID_DL[l.player_name] || l.player_name)}</b></td><td class="wrap">${esc(placeOf(l.location))}</td><td>${ipCell(ipOf(l.location))}</td>
         <td><button class="btn ghost mini danger del" data-ids="${esc(l.id)}" type="button">Delete</button></td></tr>`).join('')
         : '<tr><td colspan="6" class="empty">No Injured Dragons website downloads logged yet. They appear here from now on.</td></tr>') + '</tbody>';
     pager($('idDlLogPager'), idl.page, idl.size, total, (p, s2) => { idl.page = p; idl.size = s2; loadIdDlLog(); });
@@ -633,7 +692,7 @@
       table.innerHTML = `<thead><tr><th><input type="checkbox" class="all" aria-label="Select page"></th><th>When</th><th>Place</th><th>IP</th><th>Device</th><th>System</th><th>Browser</th><th>Screen</th><th></th></tr></thead><tbody>` +
         (data.length ? data.map((v) => `<tr>
           <td><input type="checkbox" class="sel" data-ids="${esc(v.id)}" aria-label="Select row"></td>
-          <td>${esc(when(v.created_at))}</td><td class="wrap">${esc(idPlace(v))}</td><td>${esc(v.ip_address || '')}</td>
+          <td>${esc(when(v.created_at))}</td><td class="wrap">${esc(idPlace(v))}</td><td>${ipCell(v.ip_address)}</td>
           <td>${esc(v.device_type || '')}</td><td>${esc(v.os_name || '')}</td><td>${esc(v.browser_name || '')}</td><td>${esc(v.screen_res || '')}</td>
           <td><button class="btn ghost mini danger del" data-ids="${esc(v.id)}" type="button">Delete</button></td></tr>`).join('')
           : '<tr><td colspan="9" class="empty">No visits match this filter.</td></tr>') + '</tbody>';
@@ -656,7 +715,7 @@
       table.innerHTML = `<thead><tr><th><input type="checkbox" class="all" aria-label="Select page"></th><th>Place</th><th>IP</th><th>Devices</th><th>Visits</th><th>First seen</th><th>Last seen</th><th></th></tr></thead><tbody>` +
         (page.length ? page.map((e) => `<tr>
           <td><input type="checkbox" class="sel" data-ids="${esc(e.ids.join(','))}" aria-label="Select person"></td>
-          <td class="wrap"><b>${esc(e.place)}</b></td><td>${esc(e.ip)}</td><td class="wrap">${esc([...e.dev].join(', '))}</td>
+          <td class="wrap"><b>${esc(e.place)}</b></td><td>${ipCell(e.ip)}</td><td class="wrap">${esc([...e.dev].join(', '))}</td>
           <td><b>${fmt(e.ids.length)}</b></td><td>${esc(when(e.first))}</td><td>${esc(when(e.last))}</td>
           <td><button class="btn ghost mini danger del" data-ids="${esc(e.ids.join(','))}" type="button">Delete all ${fmt(e.ids.length)}</button></td></tr>`).join('')
           : '<tr><td colspan="8" class="empty">No people match this filter.</td></tr>') + '</tbody>';
@@ -680,8 +739,7 @@
     const n = await idCount(ivFilter);
     if (!n) { toast('Nothing matches this filter'); return; }
     if (!confirm(`Permanently delete all ${fmt(n)} Injured Dragons visits that match this filter?`)) return;
-    const { error } = await ivFilter(db.from(T_ID_VISITS).delete().not('id', 'is', null));
-    toast(error ? 'Delete failed: ' + error.message : `Deleted ${fmt(n)} visits`);
+    await bulkDelete(ivFilter(db.from(T_ID_VISITS).delete({ count: 'exact' }).not('id', 'is', null)), 'visits');
     iv.page = 0; loadIdVisits();
   });
 
@@ -840,7 +898,7 @@
     table.innerHTML = `<thead><tr><th>Area</th><th>Map</th><th>IP</th><th>Provider</th><th>Device</th><th>Visits</th><th>Pages</th><th>Time</th><th>First seen</th><th>Last seen</th><th></th></tr></thead><tbody>` +
       (page.length ? page.map((p, i) => { const v = p.last; return `<tr>
         <td class="wrap"><b>${esc(webArea(v))}</b>${v.timezone ? `<br><span class="mute">${esc(v.timezone)}</span>` : ''}</td><td>${mapLink(v)}</td>
-        <td class="wrap">${esc([...p.ips].join(', '))}</td><td class="wrap">${esc(v.isp || '')}</td>
+        <td class="wrap">${[...p.ips].map(ipCell).join('<br>')}</td><td class="wrap">${esc(v.isp || '')}</td>
         <td>${esc([v.device, v.os, v.browser].filter(Boolean).join(' · '))}</td>
         <td>${fmt(p.sessions.size)}</td><td><b>${fmt(p.views)}</b></td><td>${esc(dur(p.secs))}</td>
         <td>${esc(when(p.first))}</td><td>${esc(when(v.created_at))}</td>
@@ -893,7 +951,7 @@
         <td>${esc(when(r.created_at))}</td><td><span class="pill ${esc(r.event)}">${esc(EV_LABEL[r.event] || r.event)}</span></td>
         <td><b>${esc(pageName(r.path))}</b>${r.hash ? ` <span class="mute">${esc(r.hash)}</span>` : ''}</td><td class="wrap">${detail(r)}</td>
         <td class="wrap">${esc(webArea(r))}${r.timezone ? `<br><span class="mute">${esc(r.timezone)}</span>` : ''}</td><td>${mapLink(r)}</td>
-        <td>${esc(r.ip || '')}</td><td class="wrap">${esc(r.isp || '')}</td>
+        <td>${ipCell(r.ip)}</td><td class="wrap">${esc(r.isp || '')}</td>
         <td>${esc([r.device, r.os, r.browser].filter(Boolean).join(' · '))}${r.screen ? `<br><span class="mute">${esc(r.screen)}${r.language ? ' · ' + esc(r.language) : ''}</span>` : ''}</td>
         <td><button class="btn ghost mini danger del" data-ids="${esc(r.id)}" type="button">Delete</button></td></tr>`).join('')
         : '<tr><td colspan="11" class="empty">Nothing matches this filter yet.</td></tr>') + '</tbody>';
@@ -913,8 +971,7 @@
     const n = await count(T_WEB, wlFilter);
     if (!n) { toast('Nothing matches this filter'); return; }
     if (!confirm(`Permanently delete all ${fmt(n)} website rows that match this filter?`)) return;
-    const { error } = await wlFilter(db.from(T_WEB).delete());
-    toast(error ? 'Delete failed: ' + error.message : `Deleted ${fmt(n)} rows`);
+    await bulkDelete(wlFilter(db.from(T_WEB).delete({ count: 'exact' })), 'rows');
     wl.page = 0; loadWebLog();
   });
 

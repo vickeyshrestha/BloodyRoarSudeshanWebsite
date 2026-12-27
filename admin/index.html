@@ -35,7 +35,28 @@
       <button class="game" data-game="web" type="button"><span class="gi gi-web">&#127760;</span>Website</button>
       <button class="game" data-game="sr" type="button"><img src="/img/favicon.png" alt="" width="26" height="26" />Sudeshans Roar</button>
       <button class="game" data-game="id" type="button"><img src="/img/dragons/dragons-logo.webp" alt="" width="26" height="26" />Injured Dragons</button>
+      <button class="game" data-game="ips" type="button"><span class="gi gi-web">&#128683;</span>Excluded IPs</button>
     </nav>
+
+    <!-- EXCLUDED IPS -->
+    <section id="g-ips" class="gsec hidden">
+      <section id="tab-ips" class="pane">
+        <div class="pane-head"><h2>Excluded IPs</h2><button class="btn ghost" data-refresh="ips" type="button">Refresh</button></div>
+        <div id="ipSetup" class="card setup hidden"></div>
+        <div id="ipBody">
+          <form id="ipForm" class="filters card" autocomplete="off">
+            <label class="grow">IP address <input id="ipNew" required maxlength="64" placeholder="203.0.113.7" /></label>
+            <label class="grow">Note <input id="ipNote" maxlength="120" placeholder="Whose address is it? (optional)" /></label>
+            <button class="btn ghost" id="ipMine" type="button">Use my IP</button>
+            <button class="btn gold" type="submit">Exclude</button>
+          </form>
+          <div class="card">
+            <div class="tbl-wrap"><table id="ipTable" class="tbl"></table></div>
+            <p class="note">Visits and downloads from these addresses are not recorded, on the website and in both games, in every version. You can also press <b>Exclude</b> next to any IP in the lists. Long IPv6 addresses (with colons) are excluded for the whole home, because devices keep changing the last part. Home addresses can change now and then: if you see yourself again, exclude the new one.</p>
+          </div>
+        </div>
+      </section>
+    </section>
 
     <!-- ALL GAMES -->
     <section id="g-all" class="gsec">
@@ -433,6 +454,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/admin/admin.js?v=8" defer></script>
+  <script src="/admin/admin.js?v=9" defer></script>
 </body>
 </html>
